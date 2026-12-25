@@ -19,11 +19,12 @@ import {
   type ProviderOptions,
 } from '../../support/renderWithProviders';
 import type {ConnectionInfo} from '~/modules/insights';
-import {createFakeEngine} from '../../support/fakeEngine';
+import {createFakeEngine, TEST_RESULT} from '../../support/fakeEngine';
 import {emitAppState} from '../../support/fakeAppState';
 import {hideNativeSplash} from '../../support/fakeSplashScreen';
 import {fakeBackHandler} from '../../support/fakeBackHandler';
 import type {HistoryStore} from '~/modules/history';
+import {createTestDailyTestsStore} from '../../support/dailyTests';
 import {createTestHistoryStore, historyEntry} from '../../support/history';
 
 const EXIT_TITLE = 'Leave StreamReady?';
@@ -458,27 +459,20 @@ describe('result and latency', () => {
     expect(await screen.findByText('Ready for 4K.')).toBeTruthy();
   });
 
-  it('Services opens from the result; the Back key returns to it', async () => {
+  it('Quality levels opens from the result; the Back key returns to it', async () => {
     await finishTest();
-    fireEvent.press(screen.getByRole('button', {name: 'Services'}));
-    expect(await screen.findByText('What each app can play.')).toBeTruthy();
-    for (const name of [
-      'Netflix',
-      'Prime Video',
-      'YouTube',
-      'Disney+',
-      'Apple TV',
-      'HBO Max',
-    ]) {
-      expect(screen.getByText(name)).toBeTruthy();
-    }
+    fireEvent.press(screen.getByRole('button', {name: 'Quality levels'}));
+    expect(
+      await screen.findByText('How much speed you have to spare.'),
+    ).toBeTruthy();
+    expect(screen.getByText('161 Mbps to spare')).toBeTruthy();
     expect(pressBack()).toBe(true);
     expect(await screen.findByText('Ready for 4K.')).toBeTruthy();
   });
 
-  it('Back to result on Services returns to the result', async () => {
+  it('Back to result on Quality levels returns to the result', async () => {
     await finishTest();
-    fireEvent.press(screen.getByRole('button', {name: 'Services'}));
+    fireEvent.press(screen.getByRole('button', {name: 'Quality levels'}));
     fireEvent.press(
       await screen.findByRole('button', {name: 'Back to result'}),
     );
@@ -540,10 +534,10 @@ describe('result and latency', () => {
     act(() => sessionStore.getState().stop());
   });
 
-  it('a missing result on services leaves for home', async () => {
+  it('a missing result on quality levels leaves for home', async () => {
     const {sessionStore} = await finishTest(0);
-    fireEvent.press(screen.getByRole('button', {name: 'Services'}));
-    await screen.findByText('What each app can play.');
+    fireEvent.press(screen.getByRole('button', {name: 'Quality levels'}));
+    await screen.findByText('How much speed you have to spare.');
     act(() => sessionStore.getState().start());
     expect(await screen.findByText('Will your TV stream in 4K?')).toBeTruthy();
     expect(pressBack()).toBe(true);
@@ -561,6 +555,80 @@ describe('result and latency', () => {
     expect(pressBack()).toBe(true);
     expect(screen.getByText(EXIT_TITLE)).toBeTruthy();
     act(() => sessionStore.getState().stop());
+  });
+});
+
+describe('daily limit', () => {
+  async function startWith(count: number) {
+    const fake = createFakeEngine();
+    const dailyTestsStore = await createTestDailyTestsStore(count);
+    const sessionStore = createSessionStore({
+      createEngine: fake.createEngine,
+      onServerConnected: () => dailyTestsStore.getState().record(Date.now()),
+    });
+    await start('accepted', undefined, undefined, {
+      sessionStore,
+      dailyTestsStore,
+    });
+    return {fake, dailyTestsStore};
+  }
+
+  const connect = (fake: ReturnType<typeof createFakeEngine>) =>
+    act(() => fake.last().emit({type: 'server', server: TEST_RESULT.server}));
+
+  it('the 20th test runs; its result and home then block the 21st', async () => {
+    const {fake} = await startWith(19);
+    fireEvent.press(await screen.findByRole('button', {name: 'Start'}));
+    await screen.findByText('Finding nearest server…');
+    connect(fake);
+    await act(async () => fake.last().resolve());
+    fireEvent.press(
+      await screen.findByRole('button', {name: 'Test again tomorrow'}),
+    );
+    expect(pressBack()).toBe(true);
+    expect(await screen.findByText('Tomorrow')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', {name: 'Start'}));
+    expect(fake.createEngine).toHaveBeenCalledTimes(1);
+  });
+
+  it('a stopped test counts', async () => {
+    const {fake, dailyTestsStore} = await startWith(19);
+    fireEvent.press(await screen.findByRole('button', {name: 'Start'}));
+    await screen.findByText('Finding nearest server…');
+    connect(fake);
+    pressBack();
+    fireEvent.press(screen.getByRole('button', {name: 'Stop test'}));
+    expect(await screen.findByText('Tomorrow')).toBeTruthy();
+    expect(dailyTestsStore.getState().count).toBe(20);
+  });
+
+  it('a failed 20th test cannot be retried; Back goes home', async () => {
+    const {fake} = await startWith(19);
+    fireEvent.press(await screen.findByRole('button', {name: 'Start'}));
+    await screen.findByText('Finding nearest server…');
+    connect(fake);
+    await act(async () => fake.last().reject('protocol'));
+    fireEvent.press(await screen.findByRole('button', {name: 'Try again'}));
+    expect(screen.getByText(/20 tests today, the daily limit/)).toBeTruthy();
+    expect(fake.createEngine).toHaveBeenCalledTimes(1);
+    expect(pressBack()).toBe(true);
+    expect(await screen.findByText('Tomorrow')).toBeTruthy();
+  });
+
+  it('clearing and turning off history keeps the count', async () => {
+    const historyStore = await createTestHistoryStore([
+      historyEntry(Date.now()),
+    ]);
+    await start('accepted', undefined, undefined, {
+      historyStore,
+      dailyTestsStore: await createTestDailyTestsStore(20),
+    });
+    await screen.findByText('Tomorrow');
+    act(() => {
+      historyStore.getState().clear();
+      historyStore.getState().setEnabled(false);
+    });
+    expect(screen.getByText('Tomorrow')).toBeTruthy();
   });
 });
 

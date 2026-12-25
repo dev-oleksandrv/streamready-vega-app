@@ -27,7 +27,7 @@ export interface ResultScreenProps {
   /** > 0 appends "in Ns" to Test again. */
   cooldownSeconds: number;
   onTestAgain: () => void;
-  onOpenServices: () => void;
+  onOpenQuality: () => void;
   onOpenLatency: () => void;
   onOpenHistory: () => void;
 }
@@ -40,7 +40,7 @@ export const ResultScreen = ({
   startCheck,
   cooldownSeconds,
   onTestAgain,
-  onOpenServices,
+  onOpenQuality,
   onOpenLatency,
   onOpenHistory,
 }: ResultScreenProps) => {
@@ -51,6 +51,14 @@ export const ResultScreen = ({
     verdict.nearDeviceLimit && deviceLimitMbps !== undefined
       ? copy.nearLimit(deviceLimitMbps)
       : undefined;
+
+  const dailyLimit = !startCheck.ok && startCheck.reason === 'dailyLimit';
+  let testAgainLabel: string = copy.testAgain;
+  if (dailyLimit) {
+    testAgainLabel = copy.testAgainTomorrow;
+  } else if (cooldownSeconds > 0) {
+    testAgainLabel = copy.testAgainIn(cooldownSeconds);
+  }
 
   return (
     <ScreenLayout style={styles.grid}>
@@ -84,11 +92,7 @@ export const ResultScreen = ({
         </View>
         <View style={styles.actions}>
           <FocusButton
-            label={
-              cooldownSeconds > 0
-                ? copy.testAgainIn(cooldownSeconds)
-                : copy.testAgain
-            }
+            label={testAgainLabel}
             variant="primary"
             compact
             minWidth={scale(300)}
@@ -96,7 +100,7 @@ export const ResultScreen = ({
             onPress={onTestAgain}
             hasTVPreferredFocus
           />
-          <FocusButton label={copy.services} compact onPress={onOpenServices} />
+          <FocusButton label={copy.quality} compact onPress={onOpenQuality} />
           <FocusButton label={copy.whyItLags} compact onPress={onOpenLatency} />
           <FocusButton label={copy.history} compact onPress={onOpenHistory} />
         </View>
@@ -126,6 +130,10 @@ export const ResultScreen = ({
             caption={copy.loaded(formatMs(result.loadedLatencyMs))}
           />
         </View>
+        {/* Not under the buttons: a two-line headline leaves no room there. */}
+        {dailyLimit ? (
+          <Text style={styles.limit}>{testContent.dailyLimit}</Text>
+        ) : null}
       </View>
     </ScreenLayout>
   );
@@ -154,6 +162,12 @@ const styles = StyleSheet.create({
   checks: {gap: scale(16), maxWidth: scale(980)},
   checkRow: {flexDirection: 'row', gap: scale(16)},
   actions: {flexDirection: 'row', gap: scale(16), marginTop: scale(8)},
+  limit: {
+    fontSize: scale(26),
+    lineHeight: scale(38),
+    color: colors.amber,
+    marginTop: scale(12),
+  },
   right: {width: scale(620), justifyContent: 'center', gap: scale(16)},
   tiles: {flexDirection: 'row', gap: scale(16)},
 });

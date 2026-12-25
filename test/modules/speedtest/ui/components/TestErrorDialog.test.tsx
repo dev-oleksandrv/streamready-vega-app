@@ -3,7 +3,11 @@ import React from 'react';
 
 import {TestErrorDialog} from '~/modules/speedtest/ui/components/TestErrorDialog';
 
-const handlers = () => ({onRetry: jest.fn(), onHome: jest.fn()});
+const handlers = () => ({
+  dailyLimitReached: false,
+  onRetry: jest.fn(),
+  onHome: jest.fn(),
+});
 
 describe('TestErrorDialog', () => {
   it('renders nothing without a variant', () => {
@@ -33,6 +37,16 @@ describe('TestErrorDialog', () => {
     expect(retry.props.accessibilityState.disabled).toBe(true);
     fireEvent.press(retry);
     expect(h.onRetry).not.toHaveBeenCalled();
+  });
+
+  it('daily limit: retry disabled with the reason, home still works', () => {
+    const h = {...handlers(), dailyLimitReached: true};
+    render(<TestErrorDialog variant="connectionLost" offline {...h} />);
+    expect(screen.getByText(/20 tests today, the daily limit/)).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', {name: 'Try again'}));
+    expect(h.onRetry).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByRole('button', {name: 'Back to home'}));
+    expect(h.onHome).toHaveBeenCalledTimes(1);
   });
 
   it('other variants ignore offline', () => {

@@ -9,6 +9,7 @@ export interface TestErrorDialogProps {
   /** Hidden when undefined. */
   variant?: TestErrorVariant;
   offline: boolean;
+  dailyLimitReached: boolean;
   onRetry: () => void;
   onHome: () => void;
 }
@@ -16,6 +17,7 @@ export interface TestErrorDialogProps {
 export const TestErrorDialog = ({
   variant,
   offline,
+  dailyLimitReached,
   onRetry,
   onHome,
 }: TestErrorDialogProps) => {
@@ -24,18 +26,24 @@ export const TestErrorDialog = ({
   }
   // Retrying offline would fail at once; wait for the network instead.
   const waiting = variant === 'connectionLost' && offline;
+  let hint: string | undefined;
+  if (dailyLimitReached) {
+    hint = copy.dailyLimit;
+  } else if (waiting) {
+    hint = copy.waiting;
+  }
   return (
     <Dialog
       visible
       title={copy.errors[variant].title}
       body={copy.errors[variant].body}
-      hint={waiting ? copy.waiting : undefined}
+      hint={hint}
       actions={
         <>
           <FocusButton
             label={copy.retry}
             variant="primary"
-            disabled={waiting}
+            disabled={dailyLimitReached || waiting}
             onPress={onRetry}
             hasTVPreferredFocus
           />

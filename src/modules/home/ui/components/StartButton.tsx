@@ -27,6 +27,8 @@ function hintFor(start: StartCheck): string {
       return copy.offline;
     case 'consent':
       return copy.consent;
+    case 'dailyLimit':
+      return `${copy.nextTest}: ${copy.tomorrow}. ${copy.dailyLimit}`;
     default:
       return copy.nextTestIn;
   }
@@ -40,6 +42,7 @@ export const StartButton = ({
   const [focused, setFocused] = useState(false);
   const ready = start.ok;
   const cooldown = !start.ok && start.reason === 'cooldown';
+  const dailyLimit = !start.ok && start.reason === 'dailyLimit';
   const look = resolveFocusLook('primary', focused, !ready);
   const hint = hintFor(start);
   const countdown = formatCountdown(cooldownSeconds);
@@ -81,7 +84,23 @@ export const StartButton = ({
             {countdown}
           </Text>
         </>
-      ) : (
+      ) : null}
+      {dailyLimit ? (
+        <>
+          <Text
+            weight="medium"
+            style={[styles.nextTestIn, {color: look.textColor}]}>
+            {copy.nextTest}
+          </Text>
+          <Text weight="semibold" style={styles.tomorrow}>
+            {copy.tomorrow}
+          </Text>
+          <Text weight="medium" style={styles.dailyLimit}>
+            {copy.dailyLimit}
+          </Text>
+        </>
+      ) : null}
+      {cooldown || dailyLimit ? null : (
         <>
           <Text
             weight="semibold"
@@ -119,4 +138,11 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
+  // Same idea: when the next test is possible stays readable.
+  tomorrow: {
+    fontSize: scale(80),
+    letterSpacing: scale(-3.2),
+    color: colors.text,
+  },
+  dailyLimit: {fontSize: scale(26), color: colors.textSecondary},
 });

@@ -4,6 +4,8 @@ export type {
   StartCheck,
   StartConditions,
 } from './domain/canStartTest';
+export {DAILY_TEST_LIMIT, limitReached} from './domain/dailyLimit';
+export type {DailyTests} from './domain/dailyLimit';
 export type {
   EngineEvent,
   RunOptions,
@@ -25,6 +27,14 @@ export {default as nativeNdt7} from './engines/ndt7native/NativeNdt7';
 export {createSessionStore} from './store/sessionStore';
 export type {SessionState, SessionStore} from './store/sessionStore';
 export {
+  createDailyTestsStore,
+  DAILY_TESTS_STORAGE_KEY,
+  hydrateDailyTestsStore,
+} from './store/dailyTestsStore';
+export type {DailyTestsState, DailyTestsStore} from './store/dailyTestsStore';
+export {DailyTestsProvider, useDailyTests} from './ui/DailyTestsProvider';
+export type {DailyTestsProviderProps} from './ui/DailyTestsProvider';
+export {
   SessionProvider,
   useSession,
   useSessionStore,
@@ -35,5 +45,5 @@ export {ResultScreen} from './ui/screens/ResultScreen';
 export type {ResultScreenProps} from './ui/screens/ResultScreen';
 export {LatencyScreen} from './ui/screens/LatencyScreen';
 export type {LatencyScreenProps} from './ui/screens/LatencyScreen';
-export {ServicesScreen} from './ui/screens/ServicesScreen';
-export type {ServicesScreenProps} from './ui/screens/ServicesScreen';
+export {QualityScreen} from './ui/screens/QualityScreen';
+export type {QualityScreenProps} from './ui/screens/QualityScreen';

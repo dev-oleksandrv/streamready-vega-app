@@ -21,8 +21,12 @@ import {
   type ConsentStore,
 } from '~/modules/privacy';
 import {
+  createDailyTestsStore,
   createSessionStore,
+  DailyTestsProvider,
+  hydrateDailyTestsStore,
   SessionProvider,
+  type DailyTestsStore,
   type SessionStore,
 } from '~/modules/speedtest';
 import {createMmkvStorage} from '~/shared/lib/storage';
@@ -41,6 +45,8 @@ export interface AppProvidersProps {
   sessionStore?: SessionStore;
   /** Expected hydrated; production builds and hydrates its own. */
   historyStore?: HistoryStore;
+  /** Expected hydrated, like historyStore. */
+  dailyTestsStore?: DailyTestsStore;
   /** Defaults to refreshing insights. */
   onConsentAccepted?: () => Promise<void>;
 }
@@ -52,9 +58,10 @@ export const AppProviders = ({
   networkMonitor,
   sessionStore,
   historyStore,
+  dailyTestsStore,
   onConsentAccepted,
 }: AppProvidersProps) => {
-  // One MMKV instance for every persisted store (ADR 0008, ADR 0012).
+  // One MMKV instance for every persisted store (ADR 0008, 0012, 0016).
   const [storage] = useState(() => createMmkvStorage());
   const [consent] = useState(() => consentStore ?? createConsentStore(storage));
   const [history] = useState(() => {
@@ -65,6 +72,14 @@ export const AppProviders = ({
     // MMKV reads synchronously under the async API, so this settles long
     // before the first test can finish; it never rejects.
     hydrateHistoryStore(store);
+    return store;
+  });
+  const [dailyTests] = useState(() => {
+    if (dailyTestsStore) {
+      return dailyTestsStore;
+    }
+    const store = createDailyTestsStore(storage);
+    hydrateDailyTestsStore(store);
     return store;
   });
   const [insights] = useState(
@@ -89,6 +104,7 @@ export const AppProviders = ({
           ),
         now: Date.now,
         cooldownMs: COOLDOWN_MS,
+        onServerConnected: () => dailyTests.getState().record(Date.now()),
       }),
   );
   const refreshInsights = useCallback(
@@ -107,7 +123,9 @@ export const AppProviders = ({
       onConsentAccepted={onConsentAccepted ?? refreshInsights}>
       <InsightsProvider store={insights} monitor={monitor}>
         <SessionProvider store={session}>
-          <HistoryProvider store={history}>{children}</HistoryProvider>
+          <DailyTestsProvider store={dailyTests}>
+            <HistoryProvider store={history}>{children}</HistoryProvider>
+          </DailyTestsProvider>
         </SessionProvider>
       </InsightsProvider>
     </ConsentProvider>

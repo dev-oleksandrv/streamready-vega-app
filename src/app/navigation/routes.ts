@@ -7,6 +7,6 @@ export type RootStackParamList = {
   Test: undefined;
   Result: undefined;
   Latency: undefined;
-  Services: undefined;
+  Quality: undefined;
   History: undefined;
 };

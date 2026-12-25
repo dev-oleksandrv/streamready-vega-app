@@ -1,6 +1,7 @@
+import {formatMbps} from '~/shared/lib/format';
+
 import type {LagGrade, Outcome, StreamCheckId} from './domain/evaluate';
 import type {JitterLevel} from './domain/jitter';
-import type {ServiceId, ServiceTier, ServiceTierId} from './domain/services';
 
 // Non-breaking hyphen in "Wi‑Fi", as in the design.
 const WEAK_WIFI = 'Your Wi‑Fi is overloaded or too weak where the TV is.';
@@ -61,27 +62,16 @@ const LATENCY_LINE: Readonly<Record<LagGrade, string>> = {
   F: 'This is why it stalls.',
 };
 
-const serviceNames: Readonly<Record<ServiceId, string>> = {
-  netflix: 'Netflix',
-  primeVideo: 'Prime Video',
-  youtube: 'YouTube',
-  disneyPlus: 'Disney+',
-  appleTv: 'Apple TV',
-  hboMax: 'HBO Max',
-};
-
-const serviceTiers: Readonly<Record<ServiceTierId, string>> = {
-  hd: checks.hd,
-  fhd: checks.fhd,
-  uhd: checks.uhd,
-};
-
 const needs = (mbps: number) => `Needs ${mbps} Mbps`;
 
-const serviceNeed = (tier: ServiceTier) =>
-  tier.source === 'official'
-    ? needs(tier.minMbps)
-    : `Typically needs ${tier.minMbps} Mbps`;
+/** Whole message, so "0.0 Mbps to spare" never shows. */
+const margin = (mbps: number): string => {
+  if (mbps === 0) {
+    return 'Just enough';
+  }
+  const amount = `${formatMbps(Math.abs(mbps) * 1e6)} Mbps`;
+  return mbps > 0 ? `${amount} to spare` : `${amount} short`;
+};
 
 const jitterLevels: Readonly<Record<JitterLevel, string>> = {
   steady: 'Steady',
@@ -99,13 +89,9 @@ export const verdictContent = {
   needs,
   latencyHeadline: (grade: LagGrade) =>
     `Grade ${grade}. ${LATENCY_LINE[grade]}`,
-  services: {
-    names: serviceNames,
-    tiers: serviceTiers,
-    need: serviceNeed,
-    next: (tier: ServiceTier) =>
-      `${serviceTiers[tier.tier]} · ${serviceNeed(tier)}`,
-    none: 'Not enough for HD',
+  quality: {
+    need: (mbps: number) => `Typically needs ${mbps} Mbps`,
+    margin,
   },
   jitter: {
     label: 'Jitter',

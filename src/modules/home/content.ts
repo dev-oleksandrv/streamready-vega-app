@@ -1,3 +1,5 @@
+import {DAILY_TEST_LIMIT} from '~/modules/speedtest';
+
 export const homeContent = {
   eyebrow: 'Streaming check',
   headline: 'Will your TV stream in 4K?',
@@ -8,6 +10,9 @@ export const homeContent = {
     offline: 'You are offline',
     consent: 'Privacy consent withdrawn',
     nextTestIn: 'Next test in',
+    nextTest: 'Next test',
+    tomorrow: 'Tomorrow',
+    dailyLimit: `Daily limit: ${DAILY_TEST_LIMIT} tests`,
   },
   deviceCard: {
     title: 'Device & connection',

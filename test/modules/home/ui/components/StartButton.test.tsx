@@ -48,6 +48,22 @@ describe('StartButton', () => {
     expect(onStart).not.toHaveBeenCalled();
   });
 
+  it('daily limit says when and why, and ignores presses', () => {
+    const onStart = jest.fn();
+    render(
+      <StartButton
+        start={{ok: false, reason: 'dailyLimit'}}
+        cooldownSeconds={27}
+        onStart={onStart}
+      />,
+    );
+    expect(screen.getByText('Tomorrow')).toBeTruthy();
+    expect(screen.getByText('Daily limit: 20 tests')).toBeTruthy();
+    expect(screen.queryByText('0:27')).toBeNull();
+    press();
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
   it('pulses only while ready and focused', () => {
     const {rerender} = render(
       <StartButton

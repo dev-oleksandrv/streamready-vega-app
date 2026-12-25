@@ -18,8 +18,8 @@ import {
 import {
   evaluate,
   LAGGY_GRADES,
-  serviceVerdicts,
-  type ServiceVerdict,
+  qualityLevels,
+  type QualityLevel,
   type Verdict,
 } from '~/modules/verdict';
 
@@ -54,6 +54,7 @@ export function useVisibleVpn(): boolean {
 export interface StartInputs {
   consent: ConsentStatus;
   network: NetworkStatus;
+  dailyLimitReached: boolean;
   cooldownUntil?: number;
   now: number;
 }
@@ -61,10 +62,17 @@ export interface StartInputs {
 export function selectStartCheck({
   consent,
   network,
+  dailyLimitReached,
   cooldownUntil,
   now,
 }: StartInputs): StartCheck {
-  return canStartTest({consent, online: network.online, cooldownUntil, now});
+  return canStartTest({
+    consent,
+    online: network.online,
+    dailyLimitReached,
+    cooldownUntil,
+    now,
+  });
 }
 
 /** A result plus the device facts the verdict needs (Wi‑Fi ceiling, transport). */
@@ -106,19 +114,19 @@ export function useResultVerdict(
   }, [result, network, model]);
 }
 
-export interface ServicesView {
-  rows: readonly ServiceVerdict[];
+export interface QualityView {
+  levels: readonly QualityLevel[];
   /** Lag grade is D or F: speed may be enough while lag still stalls. */
   laggy: boolean;
 }
 
-/** Rows depend on download only; the grade just adds the lag note. */
-export function selectServicesView(
+/** Levels depend on download only; the grade just adds the lag note. */
+export function selectQualityView(
   result: SpeedTestResult,
   verdict: Verdict,
-): ServicesView {
+): QualityView {
   return {
-    rows: serviceVerdicts(result.downloadBps),
+    levels: qualityLevels(result.downloadBps),
     laggy: LAGGY_GRADES.includes(verdict.grade),
   };
 }

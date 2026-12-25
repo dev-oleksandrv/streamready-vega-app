@@ -3,6 +3,7 @@ import {canStartTest, type StartConditions} from '~/modules/speedtest';
 const ready: StartConditions = {
   consent: 'accepted',
   online: true,
+  dailyLimitReached: false,
   cooldownUntil: undefined,
   now: 1_000,
 };
@@ -26,6 +27,16 @@ describe('canStartTest', () => {
     ],
     ['cooldown ends exactly now', {cooldownUntil: 1_000}, {ok: true}],
     ['cooldown in the past', {cooldownUntil: 999}, {ok: true}],
+    [
+      'daily limit wins over cooldown',
+      {dailyLimitReached: true, cooldownUntil: 5_000},
+      {ok: false, reason: 'dailyLimit'},
+    ],
+    [
+      'consent wins over daily limit',
+      {consent: 'withdrawn', dailyLimitReached: true},
+      {ok: false, reason: 'consent'},
+    ],
     [
       'offline wins over consent and cooldown',
       {online: false, consent: 'withdrawn', cooldownUntil: 5_000},

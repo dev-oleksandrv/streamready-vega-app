@@ -40,7 +40,12 @@ function setup(
   const onDone = jest.fn();
   const view = (isOnline: boolean) => (
     <SessionProvider store={store}>
-      <TestScreen online={isOnline} onExit={onExit} onDone={onDone} />
+      <TestScreen
+        dailyLimitReached={false}
+        online={isOnline}
+        onExit={onExit}
+        onDone={onDone}
+      />
     </SessionProvider>
   );
   const utils = render(view(online));

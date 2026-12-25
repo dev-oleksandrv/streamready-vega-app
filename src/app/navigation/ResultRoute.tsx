@@ -11,6 +11,7 @@ import {
   cooldownSeconds,
   useCooldownClock,
 } from '../hooks/useCooldownClock';
+import {useDailyLimit} from '../hooks/useDailyLimit';
 import {selectStartCheck, useResultVerdict} from '../selectors';
 import type {RootStackParamList} from './routes';
 
@@ -22,8 +23,10 @@ export const ResultRoute = ({
   const consent = useConsent((s) => s.status);
   const network = useInsights((s) => s.network);
   const view = useResultVerdict(result);
-  // Latency and Services stack on top of Result; no ticking while hidden.
-  const now = useCooldownClock(storedCooldown, useIsFocused());
+  const focused = useIsFocused();
+  // Latency and Quality stack on top of Result; no ticking while hidden.
+  const now = useCooldownClock(storedCooldown, focused);
+  const dailyLimitReached = useDailyLimit(focused);
   const cooldownUntil = boundedCooldown(storedCooldown, now);
 
   const missing = !result || !view;
@@ -39,8 +42,8 @@ export const ResultRoute = ({
     () => navigation.navigate('Latency'),
     [navigation],
   );
-  const openServices = useCallback(
-    () => navigation.navigate('Services'),
+  const openQuality = useCallback(
+    () => navigation.navigate('Quality'),
     [navigation],
   );
   const openHistory = useCallback(
@@ -57,10 +60,16 @@ export const ResultRoute = ({
       verdict={view.verdict}
       deviceLimitMbps={view.deviceLimitMbps}
       now={now}
-      startCheck={selectStartCheck({consent, network, cooldownUntil, now})}
+      startCheck={selectStartCheck({
+        consent,
+        network,
+        dailyLimitReached,
+        cooldownUntil,
+        now,
+      })}
       cooldownSeconds={cooldownSeconds(cooldownUntil, now)}
       onTestAgain={testAgain}
-      onOpenServices={openServices}
+      onOpenQuality={openQuality}
       onOpenLatency={openLatency}
       onOpenHistory={openHistory}
     />

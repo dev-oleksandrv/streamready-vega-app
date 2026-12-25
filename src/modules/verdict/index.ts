@@ -16,15 +16,8 @@ export {
   LAG_GRADE_ORDER,
   STREAM_CHECKS,
 } from './domain/thresholds';
-export {serviceVerdicts} from './domain/serviceVerdicts';
-export type {ServiceVerdict} from './domain/serviceVerdicts';
-export {SERVICES} from './domain/services';
-export type {
-  FigureSource,
-  ServiceId,
-  ServiceTier,
-  ServiceTierId,
-} from './domain/services';
+export {qualityLevels} from './domain/qualityLevels';
+export type {QualityLevel} from './domain/qualityLevels';
 export {JITTER_LEVELS, jitterLevel} from './domain/jitter';
 export type {JitterLevel} from './domain/jitter';
 export {verdictContent} from './content';

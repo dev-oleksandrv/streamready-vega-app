@@ -13,6 +13,7 @@ import {
   cooldownSeconds,
   useCooldownClock,
 } from '../hooks/useCooldownClock';
+import {useDailyLimit} from '../hooks/useDailyLimit';
 import {selectStartCheck} from '../selectors';
 import type {RootStackParamList} from './routes';
 
@@ -25,8 +26,10 @@ export const HomeRoute = ({
   const storedCooldown = useSession((s) => s.cooldownUntil);
   const historyEnabled = useHistory((s) => s.enabled);
   const historyCount = useHistory((s) => s.entries.length);
+  const focused = useIsFocused();
   // The stack keeps Home mounted under Device and the test; no ticking while hidden.
-  const now = useCooldownClock(storedCooldown, useIsFocused());
+  const now = useCooldownClock(storedCooldown, focused);
+  const dailyLimitReached = useDailyLimit(focused);
   const cooldownUntil = boundedCooldown(storedCooldown, now);
 
   const start = useCallback(() => navigation.navigate('Test'), [navigation]);
@@ -45,7 +48,13 @@ export const HomeRoute = ({
 
   return (
     <HomeScreen
-      start={selectStartCheck({consent, network, cooldownUntil, now})}
+      start={selectStartCheck({
+        consent,
+        network,
+        dailyLimitReached,
+        cooldownUntil,
+        now,
+      })}
       cooldownSeconds={cooldownSeconds(cooldownUntil, now)}
       deviceSubtitle={deviceSubtitle(network, deviceProfile(model))}
       historySubtitle={historySummary(historyEnabled, historyCount)}
