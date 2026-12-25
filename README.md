@@ -2,10 +2,6 @@
 
 Internet speed test for Fire TV (Vega OS) that tells you whether your TV can stream in 4K.
 
-## Status
-
-Pre-release, under active development.
-
 ## What it measures
 
 - **Download** and **upload** speed
@@ -13,9 +9,9 @@ Pre-release, under active development.
 - **Latency under load** — graded A–F, the usual cause of buffering on a "fast" connection
 - **Jitter** — how much the delay jumps while downloading
 - **Streaming verdict** — HD 720p, Full HD 1080p, 4K, and two 4K TVs at once
-- **Per-service verdicts** — the best quality Netflix, Prime Video, YouTube, Disney+, Apple TV and HBO Max can play at your speed
+- **Quality levels** — how much speed you have to spare, or how much is missing, for each of those
 
-Measurements use the open [M-Lab ndt7](https://www.measurementlab.net/) protocol, implemented directly over WebSocket for Vega.
+Measurements use the open [M-Lab ndt7](https://www.measurementlab.net/) protocol, implemented directly over WebSocket for Vega. The app runs up to 20 tests a day per device, to stay well within M-Lab's [acceptable use policy](https://www.measurementlab.net/aup/).
 
 ## Privacy
 
