@@ -2,6 +2,13 @@
 
 User-facing changes in each store release. Entries come from the changesets merged since the previous release (see [CONTRIBUTING.md](CONTRIBUTING.md#changesets)).
 
+## 1.5.0
+
+### Minor Changes
+
+- 071cb3d: The Services screen is now Quality levels: see how much speed you have to spare, or how much is missing, for HD, Full HD, 4K and two 4K TVs at once. StreamReady now runs up to 20 tests a day, to go easy on M-Lab's free test servers. When you reach the limit, the app tells you when you can test again.
+- 162bd31: Short sounds now tell you when a test starts, when your result is ready and when a test fails; turn them off with the new Sound switch on the home screen.
+
 ## 1.4.0
 
 ### Minor Changes
