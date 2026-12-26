@@ -1,7 +1,7 @@
 import {
   connectSoundCues,
   whileSoundIsOn,
-  withStartSound,
+  withSilentMeasurement,
 } from '~/app/providers/soundCues';
 import {
   createSessionStore,
@@ -30,7 +30,7 @@ async function setup({enabled = true}: {enabled?: boolean} = {}) {
   const log: string[] = [];
   const fake = createFakeEngine();
   const sound = await createTestSoundStore(enabled);
-  const {player: inner, prepared} = createFakeSoundPlayer(log);
+  const {player: inner} = createFakeSoundPlayer(log);
   const player = whileSoundIsOn(inner, sound);
   const engine = (): SpeedTestEngine => {
     const real = fake.createEngine();
@@ -43,10 +43,10 @@ async function setup({enabled = true}: {enabled?: boolean} = {}) {
     };
   };
   const session = createSessionStore({
-    createEngine: () => withStartSound(engine(), player),
+    createEngine: () => withSilentMeasurement(engine(), player),
   });
   const disconnect = connectSoundCues({session, sound, player});
-  return {session, sound, fake, log, prepared, disconnect};
+  return {session, sound, fake, log, disconnect};
 }
 
 describe('sound cues', () => {
@@ -58,15 +58,15 @@ describe('sound cues', () => {
     emitAppState('active');
   });
 
-  it('plays start after the run began, nothing while measuring, done at the end', async () => {
+  it('closes the player before measuring, silent until the end, then done', async () => {
     const {session, fake, log} = await setup();
     session.getState().start();
-    expect(log).toEqual(['run', 'start']);
+    expect(log).toEqual(['run']);
     fake.last().emit({type: 'phase', phase: 'locating'});
-    expect(log).toEqual(['run', 'start']);
+    expect(log).toEqual(['run']);
 
     fake.last().emit({type: 'phase', phase: 'latency'});
-    expect(log).toEqual(['run', 'start', 'close']);
+    expect(log).toEqual(['run', 'close']);
 
     fake.last().emit({type: 'server', server: TEST_RESULT.server});
     for (const direction of ['download', 'upload'] as const) {
@@ -76,35 +76,21 @@ describe('sound cues', () => {
         .emit({type: 'throughput', direction, bps: 1e6, elapsedMs: 500});
       jest.advanceTimersByTime(1000);
     }
-    expect(log).toEqual(['run', 'start', 'close']);
+    expect(log).toEqual(['run', 'close']);
 
     fake.last().resolve();
     await settle();
-    expect(log).toEqual(['run', 'start', 'close', 'done']);
+    expect(log).toEqual(['run', 'close', 'done']);
   });
 
-  it('prepares the player after launch, or once Sound is turned on', async () => {
-    const on = await setup();
-    expect(on.prepared).not.toHaveBeenCalled();
-    jest.advanceTimersByTime(0);
-    expect(on.prepared).toHaveBeenCalledTimes(1);
-
-    const off = await setup({enabled: false});
-    jest.advanceTimersByTime(0);
-    expect(off.prepared).not.toHaveBeenCalled();
-    off.sound.getState().setEnabled(true);
-    jest.advanceTimersByTime(0);
-    expect(off.prepared).toHaveBeenCalledTimes(1);
-  });
-
-  it('plays error when the test fails, and start again on a retry', async () => {
+  it('plays error when the test fails, nothing on a retry', async () => {
     const {session, fake, log} = await setup();
     session.getState().start();
     fake.last().reject('no_servers');
     await settle();
-    expect(log).toEqual(['run', 'start', 'error']);
+    expect(log).toEqual(['run', 'error']);
     session.getState().start();
-    expect(log).toEqual(['run', 'start', 'error', 'run', 'start']);
+    expect(log).toEqual(['run', 'error', 'run']);
   });
 
   it('plays error once when the TV goes offline mid-test', async () => {
@@ -112,7 +98,7 @@ describe('sound cues', () => {
     session.getState().start();
     session.getState().fail('network_lost');
     await settle();
-    expect(log).toEqual(['run', 'start', 'error']);
+    expect(log).toEqual(['run', 'error']);
   });
 
   it('is silent when the user stops the test', async () => {
@@ -120,7 +106,7 @@ describe('sound cues', () => {
     session.getState().start();
     session.getState().stop();
     await settle();
-    expect(log).toEqual(['run', 'start', 'close']);
+    expect(log).toEqual(['run', 'close']);
   });
 
   it('closes the player when the app goes to the background', async () => {
@@ -146,10 +132,10 @@ describe('sound cues', () => {
     const {session, sound, log} = await setup();
     session.getState().start();
     sound.getState().setEnabled(false);
-    expect(log).toEqual(['run', 'start', 'close']);
+    expect(log).toEqual(['run', 'close']);
     sound.getState().setEnabled(true);
     session.getState().fail('timeout');
-    expect(log).toEqual(['run', 'start', 'close', 'error']);
+    expect(log).toEqual(['run', 'close', 'error']);
   });
 
   it('disconnect closes the player and stops listening', async () => {
@@ -161,7 +147,7 @@ describe('sound cues', () => {
     expect(log).toEqual(['close']);
   });
 
-  it('a run that measures at once gets no start sound', () => {
+  it('closes the player even when a run measures at once', () => {
     const {player, log} = createFakeSoundPlayer();
     const instant: SpeedTestEngine = {
       id: 'instant',
@@ -170,7 +156,7 @@ describe('sound cues', () => {
         return Promise.resolve(TEST_RESULT);
       },
     };
-    withStartSound(instant, player).run({
+    withSilentMeasurement(instant, player).run({
       signal: new AbortController().signal,
       onEvent: () => {},
     });
@@ -190,7 +176,7 @@ describe('sound cues', () => {
     };
     const session = createSessionStore({
       createEngine: () =>
-        withStartSound(
+        withSilentMeasurement(
           new NativeNdt7Engine({
             native,
             events: fake.events,
@@ -204,6 +190,8 @@ describe('sound cues', () => {
     });
     connectSoundCues({session, sound, player});
 
+    const start = player.load('start');
+    start.play();
     session.getState().start();
     await jest.advanceTimersByTimeAsync(0);
     log.push('download ends');
@@ -223,7 +211,8 @@ describe('sound cues', () => {
 
     expect(session.getState().status).toBe('done');
     expect(log).toEqual([
-      'start',
+      'load start',
+      'play loaded start',
       'close',
       'download opens',
       'download ends',

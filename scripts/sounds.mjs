@@ -23,10 +23,11 @@ const NOTE = {F4: 349.23, A4: 440, D5: 587.33, A5: 880, D6: 1174.66};
 const SOUNDS = {
   // Two notes going up: under way.
   start: {
-    seconds: 0.3,
+    // Short: a test server may be found within 200 ms, and then it is cut.
+    seconds: 0.12,
     notes: [
-      {hz: NOTE.D5, at: 0, fade: 0.06, level: 0.8},
-      {hz: NOTE.A5, at: 0.08, fade: 0.07, level: 1},
+      {hz: NOTE.D5, at: 0, fade: 0.035, level: 0.8},
+      {hz: NOTE.A5, at: 0.045, fade: 0.035, level: 1},
     ],
   },
   // An open chord, note by note: the answer is there.

@@ -12,6 +12,7 @@ import {
   useCooldownClock,
 } from '../hooks/useCooldownClock';
 import {useDailyLimit} from '../hooks/useDailyLimit';
+import {useStartSound} from '../hooks/useStartSound';
 import {selectStartCheck, useResultVerdict} from '../selectors';
 import type {RootStackParamList} from './routes';
 
@@ -28,6 +29,14 @@ export const ResultRoute = ({
   const now = useCooldownClock(storedCooldown, focused);
   const dailyLimitReached = useDailyLimit(focused);
   const cooldownUntil = boundedCooldown(storedCooldown, now);
+  const startCheck = selectStartCheck({
+    consent,
+    network,
+    dailyLimitReached,
+    cooldownUntil,
+    now,
+  });
+  const playStart = useStartSound(focused && startCheck.ok);
 
   const missing = !result || !view;
   // Nothing to show (state lost); Home is always the stack root here.
@@ -37,7 +46,10 @@ export const ResultRoute = ({
     }
   }, [missing, navigation]);
 
-  const testAgain = useCallback(() => navigation.replace('Test'), [navigation]);
+  const testAgain = useCallback(() => {
+    playStart();
+    navigation.replace('Test');
+  }, [playStart, navigation]);
   const openLatency = useCallback(
     () => navigation.navigate('Latency'),
     [navigation],
@@ -61,13 +73,7 @@ export const ResultRoute = ({
       verdict={view.verdict}
       deviceLimitMbps={view.deviceLimitMbps}
       now={now}
-      startCheck={selectStartCheck({
-        consent,
-        network,
-        dailyLimitReached,
-        cooldownUntil,
-        now,
-      })}
+      startCheck={startCheck}
       cooldownSeconds={cooldownSeconds(cooldownUntil, now)}
       onTestAgain={testAgain}
       onOpenQuality={openQuality}

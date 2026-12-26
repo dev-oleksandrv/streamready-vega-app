@@ -62,7 +62,7 @@ The sounds are our own work. `scripts/sounds.mjs` computes them from formulas, w
 
 | File in `assets/sounds/` | Heard when | How it is made | License |
 |---|---|---|---|
-| `start.flac` | A test begins | Two rising sine notes, D5 and A5, 0.3 s | Apache-2.0 |
+| `start.flac` | You press Start or Test again | Two rising sine notes, D5 and A5, 0.12 s | Apache-2.0 |
 | `done.flac` | The result is ready | Three sine notes, D5, A5 and D6, 0.68 s | Apache-2.0 |
 | `error.flac` | The test failed | Two falling sine notes, A4 and F4, 0.38 s | Apache-2.0 |
 

@@ -19,17 +19,40 @@ export async function createTestSoundStore(enabled = true) {
   return store;
 }
 
-/** Writes every sound's name and every 'close' to `log`. */
-export function createFakeSoundPlayer(log: string[] = []) {
-  const prepared = jest.fn();
-  const player: SoundPlayer = {
-    prepare: prepared,
-    play: jest.fn((name: SoundName) => {
-      log.push(name);
-    }),
-    close: jest.fn(() => {
-      log.push('close');
-    }),
+/**
+ * Writes every sound's name, 'load', 'play loaded' and 'close' to `log`.
+ * `ready: false`: a loaded sound never gets ready, so its play() is silent.
+ */
+export function createFakeSoundPlayer(log: string[] = [], {ready = true} = {}) {
+  let loaded: symbol | null = null;
+  const close = () => {
+    loaded = null;
+    log.push('close');
   };
-  return {player, log, prepared};
+  const player: SoundPlayer = {
+    play: (name: SoundName) => {
+      loaded = null;
+      log.push(name);
+    },
+    load: (name: SoundName) => {
+      const id = Symbol(name);
+      loaded = id;
+      log.push(`load ${name}`);
+      return {
+        play: () => {
+          if (loaded === id && ready) {
+            loaded = null;
+            log.push(`play loaded ${name}`);
+          }
+        },
+        close: () => {
+          if (loaded === id) {
+            close();
+          }
+        },
+      };
+    },
+    close,
+  };
+  return {player, log};
 }

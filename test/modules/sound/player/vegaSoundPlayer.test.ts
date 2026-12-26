@@ -55,32 +55,6 @@ describe('createVegaSoundPlayer', () => {
     jest.restoreAllMocks();
   });
 
-  it('prepare() opens and closes one player without a sound, once', async () => {
-    const {sounds, load, players} = setup();
-    expect(load).not.toHaveBeenCalled();
-    sounds.prepare();
-    await settle();
-    expect(players[0].closed).toBe(false);
-    players[0].emit('canplay');
-    expect(players[0].closed).toBe(true);
-    expect(players[0].play).not.toHaveBeenCalled();
-
-    sounds.prepare();
-    expect(players).toHaveLength(1);
-    expect(load).toHaveBeenCalledTimes(1);
-  });
-
-  it('a sound does not wait for prepare() to finish', async () => {
-    const {sounds, load, players} = setup();
-    sounds.prepare();
-    sounds.play('start');
-    expect(players[0].closed).toBe(true);
-    await settle();
-    players[1].emit('canplay');
-    expect(players[1].play).toHaveBeenCalledTimes(1);
-    expect(load).toHaveBeenCalledTimes(1);
-  });
-
   test.each(['start', 'done', 'error'] as const)(
     'plays the %s file once, then closes the player',
     async (name) => {
@@ -161,13 +135,94 @@ describe('createVegaSoundPlayer', () => {
     expect(players).toHaveLength(1);
   });
 
+  describe('load()', () => {
+    it('opens silently, stays open, and plays at once when asked', async () => {
+      const {sounds, players} = setup();
+      const loaded = sounds.load('start');
+      await settle();
+      expect(players[0].src).toBe('/pkg/assets/sounds/start.flac');
+      players[0].emit('canplay');
+      jest.advanceTimersByTime(10 * MAX_OPEN_MS);
+      expect(players[0].closed).toBe(false);
+      expect(players[0].play).not.toHaveBeenCalled();
+
+      loaded.play();
+      expect(players[0].play).toHaveBeenCalledTimes(1);
+      loaded.play();
+      expect(players[0].play).toHaveBeenCalledTimes(1);
+      players[0].emit('ended');
+      expect(players[0].closed).toBe(true);
+      expect(players).toHaveLength(1);
+    });
+
+    it('stays silent when asked before it is ready, also later', async () => {
+      const {sounds, players} = setup();
+      const loaded = sounds.load('start');
+      loaded.play();
+      await settle();
+      players[0].emit('canplay');
+      expect(players[0].play).not.toHaveBeenCalled();
+      loaded.close();
+      expect(players[0].closed).toBe(true);
+    });
+
+    it('its close() leaves a playing sound alone; the player close() does not', async () => {
+      const {sounds, players} = setup();
+      const loaded = sounds.load('start');
+      await settle();
+      players[0].emit('canplay');
+      loaded.play();
+      loaded.close();
+      expect(players[0].closed).toBe(false);
+      sounds.close();
+      expect(players[0].closed).toBe(true);
+    });
+
+    it('once replaced, it neither plays nor closes the next sound', async () => {
+      const {sounds, players} = setup();
+      const loaded = sounds.load('start');
+      await settle();
+      players[0].emit('canplay');
+      sounds.play('done');
+      expect(players[0].closed).toBe(true);
+      loaded.play();
+      loaded.close();
+      expect(players[0].play).not.toHaveBeenCalled();
+      expect(players[1].closed).toBe(false);
+    });
+
+    it('closes a played sound that never reports its end', async () => {
+      const {sounds, players} = setup();
+      const loaded = sounds.load('start');
+      await settle();
+      players[0].emit('canplay');
+      loaded.play();
+      jest.advanceTimersByTime(MAX_OPEN_MS);
+      expect(players[0].closed).toBe(true);
+    });
+
+    it('a player that fails is closed; play() then does nothing', async () => {
+      const {sounds, players} = setup();
+      const loaded = sounds.load('start');
+      await settle();
+      players[0].emit('canplay');
+      players[0].emit('error');
+      expect(players[0].closed).toBe(true);
+      loaded.play();
+      expect(players[0].play).not.toHaveBeenCalled();
+      expect(players).toHaveLength(1);
+    });
+  });
+
   it('a media library that fails to load only costs the sounds', () => {
     const sounds = createVegaSoundPlayer(() => {
       throw new Error('missing');
     });
     expect(() => {
-      sounds.prepare();
-      sounds.play('start');
+      const loaded = sounds.load('start');
+      loaded.play();
+      loaded.close();
+      sounds.play('done');
       sounds.close();
     }).not.toThrow();
   });

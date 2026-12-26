@@ -35,11 +35,11 @@ it('the production session counts a test once it reaches a server', async () => 
     </AppProviders>,
   );
   act(() => session.getState().start());
-  expect(fakeSounds.log).toEqual(['start']);
+  expect(fakeSounds.log).toEqual([]);
   expect(dailyTestsStore.getState().count).toBe(3);
   act(() => mockFake.last().emit({type: 'server', server: TEST_RESULT.server}));
   expect(dailyTestsStore.getState().count).toBe(4);
-  expect(fakeSounds.log).toEqual(['start', 'close']);
+  expect(fakeSounds.log).toEqual(['close']);
   act(() => session.getState().stop());
   expect(dailyTestsStore.getState().count).toBe(4);
 });

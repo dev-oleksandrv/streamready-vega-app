@@ -3,32 +3,26 @@ import {AppState} from 'react-native';
 import type {SoundPlayer, SoundStore} from '~/modules/sound';
 import type {SessionStore, SpeedTestEngine} from '~/modules/speedtest';
 
-/** The same player, silent while Sound is off. */
+/** The same player, but `play` is silent while Sound is off. */
 export function whileSoundIsOn(
   player: SoundPlayer,
   sound: SoundStore,
 ): SoundPlayer {
   return {
-    prepare: () => {
-      if (sound.getState().enabled) {
-        player.prepare();
-      }
-    },
+    ...player,
     play: (name) => {
       if (sound.getState().enabled) {
         player.play(name);
       }
     },
-    close: () => player.close(),
   };
 }
 
 /**
- * Sounds around a measurement, never during it: `start` once the run is under
- * way, silence before the first connection to a test server opens. The engine
- * knows nothing about it.
+ * Closes the player before the first connection to a test server opens, even
+ * mid-sound. The engine knows nothing about it.
  */
-export function withStartSound(
+export function withSilentMeasurement(
   engine: SpeedTestEngine,
   player: SoundPlayer,
 ): SpeedTestEngine {
@@ -36,7 +30,7 @@ export function withStartSound(
     id: engine.id,
     run: ({signal, onEvent}) => {
       let measuring = false;
-      const running = engine.run({
+      return engine.run({
         signal,
         onEvent: (event) => {
           // `latency` is the first phase that opens a connection, right after this event.
@@ -51,11 +45,6 @@ export function withStartSound(
           onEvent(event);
         },
       });
-      // After run(): getting the player ready must not hold the test back.
-      if (!measuring) {
-        player.play('start');
-      }
-      return running;
     },
   };
 }
@@ -75,9 +64,6 @@ export function connectSoundCues({
   sound,
   player,
 }: SoundCueDeps): () => void {
-  // After launch or after the switch is flipped, never in a press: loading the
-  // media library takes the JS thread for over 100 ms.
-  let warmUp = setTimeout(() => player.prepare(), 0);
   const unsubscribe = [
     session.subscribe(({status}, prev) => {
       if (status === prev.status) {
@@ -92,10 +78,7 @@ export function connectSoundCues({
       }
     }),
     sound.subscribe(({enabled}) => {
-      clearTimeout(warmUp);
-      if (enabled) {
-        warmUp = setTimeout(() => player.prepare(), 0);
-      } else {
+      if (!enabled) {
         player.close();
       }
     }),
@@ -107,7 +90,6 @@ export function connectSoundCues({
     }
   });
   return () => {
-    clearTimeout(warmUp);
     unsubscribe.forEach((off) => off());
     appState.remove();
     player.close();

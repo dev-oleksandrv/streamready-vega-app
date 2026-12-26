@@ -424,12 +424,14 @@ ADR 0017. `app/providers/soundCues.ts` connects the session to `SoundPlayer`; th
 
 | Moment | What happens |
 |---|---|
-| After launch, or when Sound is turned on | One player opens and closes without a sound, so that `start` isn't late |
-| A run is under way (Start, Test again, Try again) | `start` plays |
+| Home or Result is on screen, a test is allowed and Sound is on | One player is open with `start` loaded, silent (`app/hooks/useStartSound.ts`) |
+| Start or Test again is pressed | `start` plays if it is loaded; the test begins in the same call either way |
+| Try again after an error | No sound |
 | Before the first connection to a test server | The player closes, even mid-sound |
 | Download and upload | No player, no file loading |
 | The run ends with a result, or fails | `done` or `error` plays from a new player |
 | The user stops the test, turns Sound off, or the app goes to the background | The player closes |
+| Another screen, the cooldown, the daily limit, or no network | A loaded `start` is closed |
 
 - A blocked press, moving the focus and opening an old result are silent.
 - The `Sound` switch is on Home, under the cards, on by default. Down from the cards reaches it, Up goes back.

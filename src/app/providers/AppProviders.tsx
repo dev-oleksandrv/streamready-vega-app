@@ -42,7 +42,11 @@ import {createMmkvStorage} from '~/shared/lib/storage';
 import {COOLDOWN_MS} from '../config/app';
 import {createGeoProvider} from './geoProvider';
 import {connectHistoryRecorder} from './historyRecorder';
-import {connectSoundCues, whileSoundIsOn, withStartSound} from './soundCues';
+import {
+  connectSoundCues,
+  whileSoundIsOn,
+  withSilentMeasurement,
+} from './soundCues';
 import {createSpeedTestEngine} from './speedTestEngine';
 
 export interface AppProvidersProps {
@@ -122,7 +126,7 @@ export const AppProviders = ({
       sessionStore ??
       createSessionStore({
         createEngine: () =>
-          withStartSound(
+          withSilentMeasurement(
             createSpeedTestEngine(
               undefined,
               undefined,
@@ -157,7 +161,9 @@ export const AppProviders = ({
         <SessionProvider store={session}>
           <DailyTestsProvider store={dailyTests}>
             <HistoryProvider store={history}>
-              <SoundProvider store={sound}>{children}</SoundProvider>
+              <SoundProvider store={sound} player={player}>
+                {children}
+              </SoundProvider>
             </HistoryProvider>
           </DailyTestsProvider>
         </SessionProvider>

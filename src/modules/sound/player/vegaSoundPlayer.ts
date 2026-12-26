@@ -49,15 +49,18 @@ function loadMediaLibrary(): MediaLibrary {
   };
 }
 
-/** A new player for every sound, open only while that sound loads and plays (ADR 0017). */
+interface OpenPlayer {
+  player: MediaPlayerLike;
+  state: 'loading' | 'ready' | 'playing';
+  timer?: ReturnType<typeof setTimeout>;
+}
+
+/** A new player for every sound, and never more than one open (ADR 0017). */
 export function createVegaSoundPlayer(
   load: () => MediaLibrary = loadMediaLibrary,
 ): SoundPlayer {
   let library: MediaLibrary | null = null;
-  let current: {
-    player: MediaPlayerLike;
-    timer: ReturnType<typeof setTimeout>;
-  } | null = null;
+  let current: OpenPlayer | null = null;
 
   const close = () => {
     if (!current) {
@@ -65,7 +68,9 @@ export function createVegaSoundPlayer(
     }
     const {player, timer} = current;
     current = null;
-    clearTimeout(timer);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
     try {
       player.deinitializeSync(CLOSE_TIMEOUT_MS);
     } catch (error) {
@@ -73,59 +78,90 @@ export function createVegaSoundPlayer(
     }
   };
 
-  const open = (
-    name: SoundName,
-    onReady: (player: MediaPlayerLike) => Promise<void> | undefined,
-  ) => {
-    close();
-    try {
-      library ??= load();
-      const player = library.createPlayer();
-      const isCurrent = () => current?.player === player;
-      const end = () => {
-        if (isCurrent()) {
-          close();
-        }
-      };
-      const fail = (error: unknown) => {
-        // Closing early also rejects initialize(); that is not a failure.
-        if (isCurrent()) {
-          log.warn('playback failed', name, error);
-          close();
-        }
-      };
-      current = {player, timer: setTimeout(end, MAX_OPEN_MS)};
-      player.addEventListener('canplay', () => {
-        if (isCurrent()) {
-          onReady(player)?.catch(fail);
-        }
-      });
-      player.addEventListener('ended', end);
-      player.addEventListener('error', () => fail('error event'));
-      player
-        .initialize()
-        .then(() => {
-          if (isCurrent()) {
-            player.src = `/pkg/assets/sounds/${name}.flac`;
-          }
-        })
-        .catch(fail);
-    } catch (error) {
-      log.warn('player unavailable', error);
+  const closeIfCurrent = (opened: OpenPlayer) => {
+    if (current === opened) {
       close();
     }
   };
 
+  const fail = (opened: OpenPlayer, error: unknown) => {
+    // Closing early also rejects initialize(); that is not a failure.
+    if (current === opened) {
+      log.warn('playback failed', error);
+      close();
+    }
+  };
+
+  const closeInTime = (opened: OpenPlayer) => {
+    opened.timer = setTimeout(() => closeIfCurrent(opened), MAX_OPEN_MS);
+  };
+
+  const start = async (opened: OpenPlayer) => {
+    opened.state = 'playing';
+    try {
+      await opened.player.play();
+    } catch (error) {
+      fail(opened, error);
+    }
+  };
+
+  const open = (
+    name: SoundName,
+    onReady?: (opened: OpenPlayer) => void,
+  ): OpenPlayer | null => {
+    close();
+    try {
+      library ??= load();
+      const player = library.createPlayer();
+      const opened: OpenPlayer = {player, state: 'loading'};
+      current = opened;
+      player.addEventListener('canplay', () => {
+        if (current === opened && opened.state === 'loading') {
+          opened.state = 'ready';
+          onReady?.(opened);
+        }
+      });
+      player.addEventListener('ended', () => closeIfCurrent(opened));
+      player.addEventListener('error', () => fail(opened, 'error event'));
+      player
+        .initialize()
+        .then(() => {
+          if (current === opened) {
+            player.src = `/pkg/assets/sounds/${name}.flac`;
+          }
+        })
+        .catch((error: unknown) => fail(opened, error));
+      return opened;
+    } catch (error) {
+      log.warn('player unavailable', error);
+      close();
+      return null;
+    }
+  };
+
   return {
-    prepare: () => {
-      if (!library) {
-        open('start', () => {
-          close();
-          return undefined;
-        });
+    play: (name) => {
+      const opened = open(name, start);
+      if (opened) {
+        closeInTime(opened);
       }
     },
-    play: (name) => open(name, (player) => player.play()),
+    load: (name) => {
+      const opened = open(name);
+      return {
+        play: () => {
+          if (opened && current === opened && opened.state === 'ready') {
+            closeInTime(opened);
+            start(opened);
+          }
+        },
+        close: () => {
+          if (opened && opened.state !== 'playing') {
+            closeIfCurrent(opened);
+          }
+        },
+      };
+    },
     close,
   };
 }
