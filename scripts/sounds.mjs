@@ -25,6 +25,9 @@ const SOUNDS = {
   start: {
     // Short: a test server may be found within 200 ms, and then it is cut.
     seconds: 0.12,
+    // Closing a player takes three times longer while the end of its file is near,
+    // and the test waits for that. A server is usually found well within a second.
+    tail: 0.88,
     notes: [
       {hz: NOTE.D5, at: 0, fade: 0.035, level: 0.8},
       {hz: NOTE.A5, at: 0.045, fade: 0.035, level: 1},
@@ -72,7 +75,7 @@ function loudest(samples) {
 }
 
 /** 16-bit samples at the target loudness, with the silent tail. */
-function render({seconds, notes}) {
+function render({seconds, tail = TAIL_SECONDS, notes}) {
   const out = new Float64Array(Math.round(seconds * RATE));
   for (const {hz, at, fade, level} of notes) {
     for (let i = Math.round(at * RATE); i < out.length; i++) {
@@ -89,7 +92,7 @@ function render({seconds, notes}) {
     out[out.length - 1 - i] *= i / fadeOut;
   }
   const gain = 10 ** (LOUDNESS / 20) / loudest(out);
-  const samples = new Int16Array(out.length + Math.round(TAIL_SECONDS * RATE));
+  const samples = new Int16Array(out.length + Math.round(tail * RATE));
   samples.set(out.map((x) => Math.round(x * gain * 32_767)));
   return samples;
 }
