@@ -51,6 +51,7 @@ export const HomeRoute = ({
 
   return (
     <HomeScreen
+      active={focused}
       start={selectStartCheck({
         consent,
         network,

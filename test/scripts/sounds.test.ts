@@ -13,3 +13,6 @@ it('assets/sounds holds what scripts/sounds.mjs makes, within the loudness limit
     'error.flac',
   ]);
 });
+
+// Makes this file a module, so its globals stay its own.
+export {};

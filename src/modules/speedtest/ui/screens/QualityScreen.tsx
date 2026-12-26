@@ -2,7 +2,7 @@ import React from 'react';
 import {StyleSheet, View} from 'react-native';
 
 import type {QualityLevel} from '~/modules/verdict';
-import {formatMbps} from '~/shared/lib/format';
+import {formatMbpsPlain} from '~/shared/lib/format';
 import {colors, FocusButton, scale, ScreenLayout, Text} from '~/shared/ui';
 
 import {testContent} from '../../content';
@@ -36,7 +36,7 @@ export const QualityScreen = ({
       <View>
         <Text style={styles.speedLabel}>{copy.yourSpeed}</Text>
         <Text weight="semibold" style={styles.speed}>
-          {`${formatMbps(downloadBps)} ${testContent.units.mbps}`}
+          {`${formatMbpsPlain(downloadBps)} ${testContent.units.mbps}`}
         </Text>
       </View>
       <Text style={styles.body}>{copy.typical}</Text>

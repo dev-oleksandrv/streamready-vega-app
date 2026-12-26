@@ -9,6 +9,7 @@ import {
   scale,
   ScreenLayout,
   Text,
+  useBlockedFocus,
 } from '~/shared/ui';
 
 import {homeContent} from '../../content';
@@ -20,6 +21,8 @@ export interface HomeScreenProps {
   cooldownSeconds: number;
   /** e.g. "Vega OS · Wi‑Fi 5"; built by the route from insights labels. */
   deviceSubtitle: string;
+  /** False while another screen covers this one. */
+  active?: boolean;
   /** e.g. "12 saved results"; built by the route from the history store. */
   historySubtitle: string;
   soundEnabled: boolean;
@@ -33,6 +36,7 @@ export interface HomeScreenProps {
 export const HomeScreen = ({
   start,
   cooldownSeconds,
+  active = true,
   deviceSubtitle,
   historySubtitle,
   soundEnabled,
@@ -41,50 +45,62 @@ export const HomeScreen = ({
   onOpenPrivacy,
   onOpenHistory,
   onSoundChange,
-}: HomeScreenProps) => (
-  <ScreenLayout style={styles.grid}>
-    <View style={styles.hero}>
-      <Text weight="medium" style={styles.eyebrow}>
-        {homeContent.eyebrow.toUpperCase()}
-      </Text>
-      <Text weight="semibold" style={styles.headline}>
-        {homeContent.headline}
-      </Text>
-      <Text style={styles.sub}>{homeContent.sub}</Text>
-      <View style={styles.cards}>
-        <FocusCard
-          title={homeContent.deviceCard.title}
-          subtitle={deviceSubtitle}
-          onPress={onOpenDevice}
-        />
-        <FocusCard
-          title={homeContent.privacyCard.title}
-          subtitle={homeContent.privacyCard.subtitle}
-          onPress={onOpenPrivacy}
-        />
-        <FocusCard
-          title={homeContent.historyCard.title}
-          subtitle={historySubtitle}
-          onPress={onOpenHistory}
+}: HomeScreenProps) => {
+  const dailyLimit = !start.ok && start.reason === 'dailyLimit';
+  const focus = useBlockedFocus({blocked: dailyLimit, active});
+  return (
+    <ScreenLayout style={styles.grid}>
+      <View style={styles.hero}>
+        <Text weight="medium" style={styles.eyebrow}>
+          {homeContent.eyebrow.toUpperCase()}
+        </Text>
+        <Text weight="semibold" style={styles.headline}>
+          {homeContent.headline}
+        </Text>
+        <Text style={styles.sub}>
+          {dailyLimit ? homeContent.subDailyLimit : homeContent.sub}
+        </Text>
+        <View style={styles.cards}>
+          <FocusCard
+            ref={focus.fallbackRef}
+            hasTVPreferredFocus={focus.preferFallback}
+            title={homeContent.deviceCard.title}
+            subtitle={deviceSubtitle}
+            onPress={onOpenDevice}
+          />
+          <FocusCard
+            title={homeContent.privacyCard.title}
+            subtitle={homeContent.privacyCard.subtitle}
+            onPress={onOpenPrivacy}
+          />
+          <FocusCard
+            title={homeContent.historyCard.title}
+            subtitle={historySubtitle}
+            onPress={onOpenHistory}
+          />
+        </View>
+        <View style={styles.sound}>
+          <FocusSwitch
+            label={homeContent.sound}
+            value={soundEnabled}
+            onValueChange={onSoundChange}
+          />
+        </View>
+      </View>
+      <View style={styles.side}>
+        <StartButton
+          key={focus.mainKey}
+          ref={focus.mainRef}
+          hasTVPreferredFocus={focus.preferMain}
+          onFocusChange={focus.onMainFocusChange}
+          start={start}
+          cooldownSeconds={cooldownSeconds}
+          onStart={onStart}
         />
       </View>
-      <View style={styles.sound}>
-        <FocusSwitch
-          label={homeContent.sound}
-          value={soundEnabled}
-          onValueChange={onSoundChange}
-        />
-      </View>
-    </View>
-    <View style={styles.side}>
-      <StartButton
-        start={start}
-        cooldownSeconds={cooldownSeconds}
-        onStart={onStart}
-      />
-    </View>
-  </ScreenLayout>
-);
+    </ScreenLayout>
+  );
+};
 
 const styles = StyleSheet.create({
   grid: {flexDirection: 'row', gap: scale(80)},
@@ -111,6 +127,7 @@ const styles = StyleSheet.create({
     maxWidth: scale(880),
   },
   cards: {flexDirection: 'row', gap: scale(24), marginTop: scale(24)},
+  // A row, so the pill keeps its own width.
   sound: {flexDirection: 'row'},
   side: {
     width: scale(560),

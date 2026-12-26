@@ -90,3 +90,10 @@ jest.mock('@amazon-devices/react-native-svg', () => {
       React.createElement(name, props, children);
   return {__esModule: true, Svg: host('Svg'), Path: host('Path')};
 });
+
+// The preset's View has no requestTVFocus (a Vega addition).
+Object.assign(require('react-native').View.prototype, {
+  requestTVFocus(this: {props: {accessibilityLabel: string}}) {
+    require('./tvFocus').moveFocus(this.props.accessibilityLabel);
+  },
+});

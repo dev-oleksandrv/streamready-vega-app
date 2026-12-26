@@ -24,6 +24,12 @@ import {emitAppState} from '../../support/fakeAppState';
 import {hideNativeSplash} from '../../support/fakeSplashScreen';
 import {fakeBackHandler} from '../../support/fakeBackHandler';
 import type {HistoryStore} from '~/modules/history';
+import {
+  applyInitialFocus,
+  framed,
+  isFocusable,
+  moveFocus,
+} from '../../support/tvFocus';
 import {createTestDailyTestsStore} from '../../support/dailyTests';
 import {createTestHistoryStore, historyEntry} from '../../support/history';
 
@@ -463,7 +469,7 @@ describe('result and latency', () => {
     await finishTest();
     fireEvent.press(screen.getByRole('button', {name: 'Quality levels'}));
     expect(
-      await screen.findByText('How much speed you have to spare.'),
+      await screen.findByText('Your speed at each quality level.'),
     ).toBeTruthy();
     expect(screen.getByText('161 Mbps to spare')).toBeTruthy();
     expect(pressBack()).toBe(true);
@@ -537,7 +543,7 @@ describe('result and latency', () => {
   it('a missing result on quality levels leaves for home', async () => {
     const {sessionStore} = await finishTest(0);
     fireEvent.press(screen.getByRole('button', {name: 'Quality levels'}));
-    await screen.findByText('How much speed you have to spare.');
+    await screen.findByText('Your speed at each quality level.');
     act(() => sessionStore.getState().start());
     expect(await screen.findByText('Will your TV stream in 4K?')).toBeTruthy();
     expect(pressBack()).toBe(true);
@@ -582,13 +588,27 @@ describe('daily limit', () => {
     await screen.findByText('Finding nearest server…');
     connect(fake);
     await act(async () => fake.last().resolve());
-    fireEvent.press(
-      await screen.findByRole('button', {name: 'Test again tomorrow'}),
-    );
+    fireEvent.press(await screen.findByText('Test again tomorrow'));
     expect(pressBack()).toBe(true);
-    expect(await screen.findByText('Tomorrow')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', {name: 'Start'}));
+    fireEvent.press(await screen.findByText('Tomorrow'));
     expect(fake.createEngine).toHaveBeenCalledTimes(1);
+  });
+
+  it('the limit reached under Result: Home gives focus to Device', async () => {
+    const {fake} = await startWith(19);
+    await screen.findByRole('button', {name: 'Start'});
+    applyInitialFocus();
+    expect(framed()).toEqual(['Start']);
+    fireEvent.press(screen.getByRole('button', {name: 'Start'}));
+    await screen.findByText('Finding nearest server…');
+    connect(fake);
+    await act(async () => fake.last().resolve());
+    await screen.findByText('Test again tomorrow');
+    act(() => moveFocus('Quality levels'));
+    expect(pressBack()).toBe(true);
+    await screen.findByText('Tomorrow');
+    expect(framed()).toEqual(['Device & connection']);
+    expect(isFocusable('Start')).toBe(false);
   });
 
   it('a stopped test counts', async () => {
@@ -608,7 +628,7 @@ describe('daily limit', () => {
     await screen.findByText('Finding nearest server…');
     connect(fake);
     await act(async () => fake.last().reject('protocol'));
-    fireEvent.press(await screen.findByRole('button', {name: 'Try again'}));
+    fireEvent.press(await screen.findByText('Try again'));
     expect(screen.getByText(/20 tests today, the daily limit/)).toBeTruthy();
     expect(fake.createEngine).toHaveBeenCalledTimes(1);
     expect(pressBack()).toBe(true);

@@ -3,7 +3,14 @@ import {StyleSheet, View} from 'react-native';
 
 import {verdictContent, type Verdict} from '~/modules/verdict';
 import {formatMbps, formatMs} from '~/shared/lib/format';
-import {colors, FocusButton, scale, ScreenLayout, Text} from '~/shared/ui';
+import {
+  colors,
+  FocusButton,
+  scale,
+  ScreenLayout,
+  Text,
+  useBlockedFocus,
+} from '~/shared/ui';
 
 import {testContent} from '../../content';
 import type {StartCheck} from '../../domain/canStartTest';
@@ -26,6 +33,8 @@ export interface ResultScreenProps {
   startCheck: StartCheck;
   /** > 0 appends "in Ns" to Test again. */
   cooldownSeconds: number;
+  /** False while another screen covers this one. */
+  active?: boolean;
   onTestAgain: () => void;
   onOpenQuality: () => void;
   onOpenLatency: () => void;
@@ -39,6 +48,7 @@ export const ResultScreen = ({
   now,
   startCheck,
   cooldownSeconds,
+  active = true,
   onTestAgain,
   onOpenQuality,
   onOpenLatency,
@@ -53,6 +63,7 @@ export const ResultScreen = ({
       : undefined;
 
   const dailyLimit = !startCheck.ok && startCheck.reason === 'dailyLimit';
+  const focus = useBlockedFocus({blocked: dailyLimit, active});
   let testAgainLabel: string = copy.testAgain;
   if (dailyLimit) {
     testAgainLabel = copy.testAgainTomorrow;
@@ -92,15 +103,25 @@ export const ResultScreen = ({
         </View>
         <View style={styles.actions}>
           <FocusButton
+            key={focus.mainKey}
+            ref={focus.mainRef}
             label={testAgainLabel}
             variant="primary"
             compact
             minWidth={scale(300)}
             disabled={!startCheck.ok}
+            focusable={!dailyLimit}
             onPress={onTestAgain}
-            hasTVPreferredFocus
+            onFocusChange={focus.onMainFocusChange}
+            hasTVPreferredFocus={focus.preferMain}
           />
-          <FocusButton label={copy.quality} compact onPress={onOpenQuality} />
+          <FocusButton
+            ref={focus.fallbackRef}
+            label={copy.quality}
+            compact
+            onPress={onOpenQuality}
+            hasTVPreferredFocus={focus.preferFallback}
+          />
           <FocusButton label={copy.whyItLags} compact onPress={onOpenLatency} />
           <FocusButton label={copy.history} compact onPress={onOpenHistory} />
         </View>

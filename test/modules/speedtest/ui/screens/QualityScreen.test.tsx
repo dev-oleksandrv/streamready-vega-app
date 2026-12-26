@@ -44,6 +44,23 @@ describe('QualityScreen', () => {
     expect(screen.getByText('33.7 Mbps short')).toBeTruthy();
   });
 
+  it('has a headline that is true at any speed', () => {
+    setup(2.1);
+    expect(screen.getByText('Your speed at each quality level.')).toBeTruthy();
+  });
+
+  it.each([
+    [92, '92 Mbps', '67 Mbps to spare', '42 Mbps to spare'],
+    [33.3, '33.3 Mbps', '8.3 Mbps to spare', '16.7 Mbps short'],
+    [20, '20 Mbps', '5 Mbps short', '30 Mbps short'],
+  ])('%s: no ".0", and the margins add up', (mbps, speed, uhd, uhd2x) => {
+    setup(mbps);
+    expect(screen.getByText(speed)).toBeTruthy();
+    expect(screen.getByText(uhd)).toBeTruthy();
+    expect(screen.getByText(uhd2x)).toBeTruthy();
+    expect(screen.queryByText(/\.0 Mbps/)).toBeNull();
+  });
+
   it('shows the lag note only when laggy', () => {
     setup(142, true);
     expect(screen.getByText(/video can still stall/)).toBeTruthy();
