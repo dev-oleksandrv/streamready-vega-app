@@ -8,10 +8,12 @@ const props = (over: Partial<HomeScreenProps> = {}): HomeScreenProps => ({
   cooldownSeconds: 0,
   deviceSubtitle: 'Vega OS · Wi‑Fi 5',
   historySubtitle: '12 saved results',
+  soundEnabled: true,
   onStart: jest.fn(),
   onOpenDevice: jest.fn(),
   onOpenPrivacy: jest.fn(),
   onOpenHistory: jest.fn(),
+  onSoundChange: jest.fn(),
   ...over,
 });
 
@@ -44,6 +46,17 @@ describe('HomeScreen', () => {
     expect(screen.getByText('12 saved results')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', {name: 'History'}));
     expect(p.onOpenHistory).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([true, false])('Sound shows %s and flips it', (soundEnabled) => {
+    const p = props({soundEnabled});
+    render(<HomeScreen {...p} />);
+    const toggle = screen.getByRole('switch', {
+      name: 'Sound',
+      checked: soundEnabled,
+    });
+    fireEvent.press(toggle);
+    expect(p.onSoundChange).toHaveBeenCalledWith(!soundEnabled);
   });
 
   it('Start calls onStart when ready', () => {
