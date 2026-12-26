@@ -21,6 +21,14 @@ import {
   type ConsentStore,
 } from '~/modules/privacy';
 import {
+  createSoundStore,
+  createVegaSoundPlayer,
+  hydrateSoundStore,
+  SoundProvider,
+  type SoundPlayer,
+  type SoundStore,
+} from '~/modules/sound';
+import {
   createDailyTestsStore,
   createSessionStore,
   DailyTestsProvider,
@@ -34,6 +42,11 @@ import {createMmkvStorage} from '~/shared/lib/storage';
 import {COOLDOWN_MS} from '../config/app';
 import {createGeoProvider} from './geoProvider';
 import {connectHistoryRecorder} from './historyRecorder';
+import {
+  connectSoundCues,
+  whileSoundIsOn,
+  withSilentMeasurement,
+} from './soundCues';
 import {createSpeedTestEngine} from './speedTestEngine';
 
 export interface AppProvidersProps {
@@ -47,6 +60,9 @@ export interface AppProvidersProps {
   historyStore?: HistoryStore;
   /** Expected hydrated, like historyStore. */
   dailyTestsStore?: DailyTestsStore;
+  /** Expected hydrated, like historyStore. */
+  soundStore?: SoundStore;
+  soundPlayer?: SoundPlayer;
   /** Defaults to refreshing insights. */
   onConsentAccepted?: () => Promise<void>;
 }
@@ -59,9 +75,11 @@ export const AppProviders = ({
   sessionStore,
   historyStore,
   dailyTestsStore,
+  soundStore,
+  soundPlayer,
   onConsentAccepted,
 }: AppProvidersProps) => {
-  // One MMKV instance for every persisted store (ADR 0008, 0012, 0016).
+  // One MMKV instance for every persisted store (ADR 0008, 0012, 0016, 0017).
   const [storage] = useState(() => createMmkvStorage());
   const [consent] = useState(() => consentStore ?? createConsentStore(storage));
   const [history] = useState(() => {
@@ -82,6 +100,17 @@ export const AppProviders = ({
     hydrateDailyTestsStore(store);
     return store;
   });
+  const [sound] = useState(() => {
+    if (soundStore) {
+      return soundStore;
+    }
+    const store = createSoundStore(storage);
+    hydrateSoundStore(store);
+    return store;
+  });
+  const [player] = useState(() =>
+    whileSoundIsOn(soundPlayer ?? createVegaSoundPlayer(), sound),
+  );
   const [insights] = useState(
     () =>
       insightsStore ??
@@ -97,10 +126,13 @@ export const AppProviders = ({
       sessionStore ??
       createSessionStore({
         createEngine: () =>
-          createSpeedTestEngine(
-            undefined,
-            undefined,
-            () => insights.getState().refreshVpn() === 'on',
+          withSilentMeasurement(
+            createSpeedTestEngine(
+              undefined,
+              undefined,
+              () => insights.getState().refreshVpn() === 'on',
+            ),
+            player,
           ),
         now: Date.now,
         cooldownMs: COOLDOWN_MS,
@@ -116,6 +148,10 @@ export const AppProviders = ({
     () => connectHistoryRecorder({session, insights, consent, history}),
     [session, insights, consent, history],
   );
+  useEffect(
+    () => connectSoundCues({session, sound, player}),
+    [session, sound, player],
+  );
 
   return (
     <ConsentProvider
@@ -124,7 +160,11 @@ export const AppProviders = ({
       <InsightsProvider store={insights} monitor={monitor}>
         <SessionProvider store={session}>
           <DailyTestsProvider store={dailyTests}>
-            <HistoryProvider store={history}>{children}</HistoryProvider>
+            <HistoryProvider store={history}>
+              <SoundProvider store={sound} player={player}>
+                {children}
+              </SoundProvider>
+            </HistoryProvider>
           </DailyTestsProvider>
         </SessionProvider>
       </InsightsProvider>

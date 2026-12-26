@@ -5,6 +5,7 @@ import type {StartCheck} from '~/modules/speedtest';
 import {
   colors,
   FocusCard,
+  FocusSwitch,
   scale,
   ScreenLayout,
   Text,
@@ -24,10 +25,12 @@ export interface HomeScreenProps {
   active?: boolean;
   /** e.g. "12 saved results"; built by the route from the history store. */
   historySubtitle: string;
+  soundEnabled: boolean;
   onStart: () => void;
   onOpenDevice: () => void;
   onOpenPrivacy: () => void;
   onOpenHistory: () => void;
+  onSoundChange: (enabled: boolean) => void;
 }
 
 export const HomeScreen = ({
@@ -36,10 +39,12 @@ export const HomeScreen = ({
   active = true,
   deviceSubtitle,
   historySubtitle,
+  soundEnabled,
   onStart,
   onOpenDevice,
   onOpenPrivacy,
   onOpenHistory,
+  onSoundChange,
 }: HomeScreenProps) => {
   const dailyLimit = !start.ok && start.reason === 'dailyLimit';
   const focus = useBlockedFocus({blocked: dailyLimit, active});
@@ -72,6 +77,13 @@ export const HomeScreen = ({
             title={homeContent.historyCard.title}
             subtitle={historySubtitle}
             onPress={onOpenHistory}
+          />
+        </View>
+        <View style={styles.sound}>
+          <FocusSwitch
+            label={homeContent.sound}
+            value={soundEnabled}
+            onValueChange={onSoundChange}
           />
         </View>
       </View>
@@ -115,6 +127,8 @@ const styles = StyleSheet.create({
     maxWidth: scale(880),
   },
   cards: {flexDirection: 'row', gap: scale(24), marginTop: scale(24)},
+  // A row, so the pill keeps its own width.
+  sound: {flexDirection: 'row'},
   side: {
     width: scale(560),
     alignItems: 'center',

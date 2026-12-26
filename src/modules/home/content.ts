@@ -25,4 +25,5 @@ export const homeContent = {
   historyCard: {
     title: 'History',
   },
+  sound: 'Sound',
 } as const;

@@ -52,7 +52,7 @@ The maintainer drives the process. Propose, then wait for a decision.
 
 ```
 src/app/       composition root: navigation, providers (DI), header, cross-module selectors
-src/modules/   privacy · speedtest (engines/ndt7) · verdict · insights · home · history
+src/modules/   privacy · speedtest (engines/ndt7) · verdict · insights · home · history · sound
 src/shared/    ui (tokens, focus primitives), lib (http, format, logger, storage)
 test/          mirrors src/ 1:1; test/support/ holds fakes and fixtures
 ```

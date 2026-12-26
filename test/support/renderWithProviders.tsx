@@ -10,9 +10,15 @@ import {
   type DailyTestsStore,
   type SessionStore,
 } from '~/modules/speedtest';
+import {
+  createSoundStore,
+  type SoundPlayer,
+  type SoundStore,
+} from '~/modules/sound';
 import {createMemoryStorage} from '~/shared/lib/storage';
 
 import {createTestInsightsStore, FakeNetworkMonitor} from './insights';
+import {createFakeSoundPlayer} from './sound';
 
 export interface ProviderOptions {
   consentStore?: ConsentStore;
@@ -25,6 +31,10 @@ export interface ProviderOptions {
   historyStore?: HistoryStore;
   /** Defaults to no tests today, in memory. */
   dailyTestsStore?: DailyTestsStore;
+  /** Defaults to on, in memory. */
+  soundStore?: SoundStore;
+  /** Defaults to a fake: never the real media library. */
+  soundPlayer?: SoundPlayer;
   onConsentAccepted?: () => Promise<void>;
 }
 
@@ -44,6 +54,8 @@ export function renderWithProviders(
       dailyTestsStore={
         opts.dailyTestsStore ?? createDailyTestsStore(createMemoryStorage())
       }
+      soundStore={opts.soundStore ?? createSoundStore(createMemoryStorage())}
+      soundPlayer={opts.soundPlayer ?? createFakeSoundPlayer().player}
       onConsentAccepted={opts.onConsentAccepted}>
       {ui}
     </AppProviders>,
