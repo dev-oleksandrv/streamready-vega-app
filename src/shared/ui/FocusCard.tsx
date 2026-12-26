@@ -1,5 +1,5 @@
-import React, {useState} from 'react';
-import {Pressable, StyleSheet} from 'react-native';
+import React, {useState, type Ref} from 'react';
+import {Pressable, StyleSheet, type View} from 'react-native';
 
 import {resolveFocusLook} from './focusLook';
 import {scale} from './scale';
@@ -11,6 +11,7 @@ export interface FocusCardProps {
   subtitle: string;
   onPress: () => void;
   hasTVPreferredFocus?: boolean;
+  ref?: Ref<View>;
   testID?: string;
 }
 
@@ -19,6 +20,7 @@ export const FocusCard = ({
   subtitle,
   onPress,
   hasTVPreferredFocus,
+  ref,
   testID,
 }: FocusCardProps) => {
   const [focused, setFocused] = useState(false);
@@ -26,6 +28,7 @@ export const FocusCard = ({
 
   return (
     <Pressable
+      ref={ref}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={title}

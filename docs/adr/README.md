@@ -38,4 +38,7 @@ An ADR records one significant decision: the context, what was decided, and what
 - [0010 Changesets for versioning and release notes](0010-changesets-versioning.md)
 - [0011 VPN detection and device-side latency under VPN](0011-vpn-detection-and-device-latency.md)
 - [0012 Local test history](0012-local-test-history.md)
-- [0014 Streaming figures per service](0014-service-streaming-figures.md)
+- [0014 Streaming figures per service](0014-service-streaming-figures.md) (superseded by 0015)
+- [0015 Generic quality levels instead of service names](0015-generic-quality-levels.md)
+- [0016 Daily test limit](0016-daily-test-limit.md)
+- [0017 Sounds around a speed test](0017-sounds-around-a-test.md)

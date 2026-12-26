@@ -1,5 +1,5 @@
-import React, {useCallback, useState} from 'react';
-import {Pressable, StyleSheet} from 'react-native';
+import React, {useCallback, useState, type Ref} from 'react';
+import {Pressable, StyleSheet, type View} from 'react-native';
 
 import {resolveFocusLook, type FocusVariant} from './focusLook';
 import {scale} from './scale';
@@ -13,12 +13,16 @@ export interface FocusButtonProps {
   variant?: FocusVariant;
   /** Stays focusable so D-pad focus never jumps; presses are ignored. */
   disabled?: boolean;
+  /** False takes it out of the D-pad order; remount it (key) to change this. */
+  focusable?: boolean;
   loading?: boolean;
   hasTVPreferredFocus?: boolean;
   /** Result-row size: 32 px side padding instead of 40. */
   compact?: boolean;
   /** Scaled px; keeps the width steady while the label changes (cooldown). */
   minWidth?: number;
+  onFocusChange?: (focused: boolean) => void;
+  ref?: Ref<View>;
   testID?: string;
 }
 
@@ -27,10 +31,13 @@ export const FocusButton = ({
   onPress,
   variant = 'secondary',
   disabled = false,
+  focusable = true,
   loading = false,
   hasTVPreferredFocus,
   compact = false,
   minWidth,
+  onFocusChange,
+  ref,
   testID,
 }: FocusButtonProps) => {
   const [focused, setFocused] = useState(false);
@@ -43,15 +50,24 @@ export const FocusButton = ({
     }
   }, [inert, onPress]);
 
+  const changeFocus = (next: boolean) => {
+    setFocused(next);
+    onFocusChange?.(next);
+  };
+
   return (
     <Pressable
+      ref={ref}
+      // Vega focuses a view when either one is true.
+      focusable={focusable}
+      accessible={focusable}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{disabled, busy: loading}}
       hasTVPreferredFocus={hasTVPreferredFocus}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      onFocus={() => changeFocus(true)}
+      onBlur={() => changeFocus(false)}
       onPress={handlePress}
       style={[
         styles.base,

@@ -14,6 +14,8 @@ export {FocusSwitch} from './FocusSwitch';
 export type {FocusSwitchProps} from './FocusSwitch';
 export {Dialog} from './Dialog';
 export {ScreenLayout} from './ScreenLayout';
+export {useBlockedFocus} from './useBlockedFocus';
+export type {BlockedFocus} from './useBlockedFocus';
 export {useDpadScroll} from './useDpadScroll';
 export type {DpadScroll} from './useDpadScroll';
 export {CheckIcon} from './icons/CheckIcon';

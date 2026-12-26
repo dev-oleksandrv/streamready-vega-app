@@ -1,6 +1,6 @@
 import {
   selectHistoryEntry,
-  selectServicesView,
+  selectQualityView,
   selectStartCheck,
   selectVerdict,
   selectVisibleInsights,
@@ -40,6 +40,7 @@ describe('selectStartCheck', () => {
   const base = {
     consent: 'accepted' as const,
     network: INITIAL_NETWORK,
+    dailyLimitReached: false,
     now: 1000,
   };
 
@@ -139,7 +140,7 @@ describe('selectHistoryEntry', () => {
   });
 });
 
-describe('selectServicesView', () => {
+describe('selectQualityView', () => {
   const grades: readonly LagGrade[] = ['A', 'B', 'C', 'D', 'F'];
   const withGrade = (grade: LagGrade) => ({
     ...selectVerdict(TEST_RESULT, INITIAL_NETWORK),
@@ -147,15 +148,15 @@ describe('selectServicesView', () => {
   });
 
   test.each(grades)('grade %s: laggy only for D and F', (grade) => {
-    expect(selectServicesView(TEST_RESULT, withGrade(grade)).laggy).toBe(
+    expect(selectQualityView(TEST_RESULT, withGrade(grade)).laggy).toBe(
       grade === 'D' || grade === 'F',
     );
   });
 
-  it('rows depend on the download, never on the grade', () => {
+  it('levels depend on the download, never on the grade', () => {
     const [first, ...rest] = grades.map(
-      (g) => selectServicesView(TEST_RESULT, withGrade(g)).rows,
+      (g) => selectQualityView(TEST_RESULT, withGrade(g)).levels,
     );
-    rest.forEach((rows) => expect(rows).toEqual(first));
+    rest.forEach((levels) => expect(levels).toEqual(first));
   });
 });

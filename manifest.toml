@@ -50,6 +50,15 @@ id = "/com.amazon.kepler.device_info_2@IDeviceInfo_1"
 [[needs.module]]
 id = "/com.amazon.kepler.svg_3@ISVG_0"
 
+[[needs.module]]
+id = "/com.amazon.kepler.w3cmedia_2@IW3cmedia_3"
+
+[[needs.module]]
+id = "/com.amazon.kepler.kepler_media_controls_1@IKeplerMediaControls_0"
+
+[[needs.module]]
+id = "/com.amazon.kepler.keplermediadescriptor_1@IKeplermediadescriptor_1"
+
 [wants]
 # NetInfo (keplerscript-netmgr-lib). The net-info privilege is declared, never requested:
 # without it only SSID/BSSID are masked. See ADR 0007.
@@ -63,6 +72,13 @@ id = "com.amazon.network.privilege.net-info"
 # control call needs net-vpn-ctrl, which the app never asks for. See ADR 0011.
 [[wants.privilege]]
 id = "com.amazon.network.privilege.network-access"
+
+# Audio output for the sounds: without both services the media library plays nothing. See ADR 0017.
+[[wants.service]]
+id = "com.amazon.audio.stream"
+
+[[wants.service]]
+id = "com.amazon.audio.control"
 
 [components]
 [[components.interactive]]

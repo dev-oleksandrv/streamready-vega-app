@@ -1,5 +1,5 @@
-import React, {useCallback, useState} from 'react';
-import {Pressable, StyleSheet} from 'react-native';
+import React, {useCallback, useState, type Ref} from 'react';
+import {Pressable, StyleSheet, type View} from 'react-native';
 
 import type {StartCheck} from '~/modules/speedtest';
 import {formatCountdown} from '~/shared/lib/format';
@@ -14,6 +14,9 @@ export interface StartButtonProps {
   cooldownSeconds: number;
   /** Called only when start.ok. */
   onStart: () => void;
+  hasTVPreferredFocus?: boolean;
+  onFocusChange?: (focused: boolean) => void;
+  ref?: Ref<View>;
 }
 
 const copy = homeContent.start;
@@ -27,6 +30,8 @@ function hintFor(start: StartCheck): string {
       return copy.offline;
     case 'consent':
       return copy.consent;
+    case 'dailyLimit':
+      return `${copy.nextTest}: ${copy.tomorrow}. ${copy.dailyLimit}`;
     default:
       return copy.nextTestIn;
   }
@@ -36,30 +41,44 @@ export const StartButton = ({
   start,
   cooldownSeconds,
   onStart,
+  hasTVPreferredFocus = true,
+  onFocusChange,
+  ref,
 }: StartButtonProps) => {
   const [focused, setFocused] = useState(false);
   const ready = start.ok;
   const cooldown = !start.ok && start.reason === 'cooldown';
+  const dailyLimit = !start.ok && start.reason === 'dailyLimit';
   const look = resolveFocusLook('primary', focused, !ready);
   const hint = hintFor(start);
   const countdown = formatCountdown(cooldownSeconds);
 
-  // Blocked presses do nothing and focus stays (disabled stays focusable).
+  // Blocked presses do nothing and focus stays (disabled stays focusable,
+  // except at the daily limit: that lasts until midnight).
   const handlePress = useCallback(() => {
     if (ready) {
       onStart();
     }
   }, [ready, onStart]);
 
+  const changeFocus = (next: boolean) => {
+    setFocused(next);
+    onFocusChange?.(next);
+  };
+
   return (
     <Pressable
+      ref={ref}
+      // Vega focuses a view when either one is true.
+      focusable={!dailyLimit}
+      accessible={!dailyLimit}
       accessibilityRole="button"
       accessibilityLabel={copy.label}
       accessibilityHint={cooldown ? `${hint} ${countdown}` : hint}
       accessibilityState={{disabled: !ready}}
-      hasTVPreferredFocus
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      hasTVPreferredFocus={hasTVPreferredFocus}
+      onFocus={() => changeFocus(true)}
+      onBlur={() => changeFocus(false)}
       onPress={handlePress}
       style={[
         styles.circle,
@@ -81,7 +100,23 @@ export const StartButton = ({
             {countdown}
           </Text>
         </>
-      ) : (
+      ) : null}
+      {dailyLimit ? (
+        <>
+          <Text
+            weight="medium"
+            style={[styles.nextTestIn, {color: look.textColor}]}>
+            {copy.nextTest}
+          </Text>
+          <Text weight="semibold" style={styles.tomorrow}>
+            {copy.tomorrow}
+          </Text>
+          <Text weight="medium" style={styles.dailyLimit}>
+            {copy.dailyLimit}
+          </Text>
+        </>
+      ) : null}
+      {cooldown || dailyLimit ? null : (
         <>
           <Text
             weight="semibold"
@@ -119,4 +154,11 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
+  // Same idea: when the next test is possible stays readable.
+  tomorrow: {
+    fontSize: scale(80),
+    letterSpacing: scale(-3.2),
+    color: colors.text,
+  },
+  dailyLimit: {fontSize: scale(26), color: colors.textSecondary},
 });

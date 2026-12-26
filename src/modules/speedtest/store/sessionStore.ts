@@ -51,6 +51,8 @@ export interface SessionDeps {
   /** Starts after a successful run, or when the user stops a running one. */
   cooldownMs: number;
   flushIntervalMs: number;
+  /** Once per run, as soon as a test server is connected, however the run ends. */
+  onServerConnected: () => void;
 }
 
 /** Live values of one run, replaced in one set() per flush. */
@@ -104,6 +106,7 @@ const DEFAULT_DEPS: SessionDeps = {
   now: Date.now,
   cooldownMs: 30_000,
   flushIntervalMs: FLUSH_INTERVAL_MS,
+  onServerConnected: () => {},
 };
 
 /** Puts a sample in its time slot; bars stay sorted by slot. */
@@ -196,6 +199,10 @@ export function createSessionStore(overrides: Partial<SessionDeps> = {}) {
     let changed = false;
 
     const onEvent = (event: EngineEvent) => {
+      // Not on flush: closing the app right now must not lose the count.
+      if (event.type === 'server' && pending.server === undefined) {
+        deps.onServerConnected();
+      }
       // A late sample of the other direction would draw a wrong bar.
       if (event.type === 'throughput' && event.direction !== pending.phase) {
         return;

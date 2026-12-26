@@ -16,13 +16,20 @@ import {useSession, useSessionStore} from '../SessionProvider';
 
 export interface TestScreenProps {
   online: boolean;
+  /** Today's tests are used up: a failed test can't be retried. */
+  dailyLimitReached: boolean;
   /** Leaves the screen (Home). */
   onExit: () => void;
   /** The run this screen started finished: show the result. */
   onDone: () => void;
 }
 
-export const TestScreen = ({online, onExit, onDone}: TestScreenProps) => {
+export const TestScreen = ({
+  online,
+  dailyLimitReached,
+  onExit,
+  onDone,
+}: TestScreenProps) => {
   const store = useSessionStore();
   const status = useSession((s) => s.status);
   const phase = useSession((s) => s.phase);
@@ -130,6 +137,7 @@ export const TestScreen = ({online, onExit, onDone}: TestScreenProps) => {
       <TestErrorDialog
         variant={failed ? error : undefined}
         offline={!online}
+        dailyLimitReached={dailyLimitReached}
         onRetry={retry}
         onHome={onExit}
       />

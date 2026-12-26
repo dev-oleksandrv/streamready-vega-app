@@ -5,10 +5,12 @@
 StreamReady is an open-source Fire TV app for Vega OS. It answers the question "Will my TV stream in 4K?" by measuring download, upload, idle latency, latency under load and jitter. The result is shown as a plain-language streaming verdict, not just raw megabits.
 
 **In scope (v1):**
-- Screens: Splash, Privacy (consent modal and policy view), Home, Test (with the Stop dialog and the error overlay), Result, Services (what each streaming app can play), Latency ("Why it lags", with jitter), Device & connection, History (with the Clear dialog).
+- Screens: Splash, Privacy (consent modal and policy view), Home, Test (with the Stop dialog and the error overlay), Result, Quality (speed to spare or missing per quality level), Latency ("Why it lags", with jitter), Device & connection, History (with the Clear dialog).
 - Speed measurement with M-Lab ndt7, implemented in a C++ Turbo Module over plain `ws://`.
 - Connection insights (public IP, country, city, ISP) and device information.
 - A local history of the 50 latest results (ADR 0012).
+- Up to 20 tests per device and day (ADR 0016).
+- Three short sounds around a test, with a switch (ADR 0017).
 - English only.
 
 **Out of scope (v1):** ads, Pro, IAP and the Tips screen, stability test, QR sharing, commercial measurement backends, localization.
@@ -26,28 +28,30 @@ src/
     App.tsx
     navigation/            # RootNavigator, routes.ts (typed params), consent gate
     layout/                # AppHeader (composes insights + network status)
-    providers/             # dependency injection: engine, geo provider, storage, history recorder
+    providers/             # dependency injection: engine, geo provider, storage, history recorder, sound cues
     config/                # public endpoints, cooldown, timeouts
     selectors.ts           # cross-module selectors, e.g. selectVisibleInsights
   modules/
     privacy/               # consent store (persisted), policy content, PrivacyScreen
     speedtest/
-      domain/              # SpeedTestEngine, EngineEvent, SpeedTestResult, SpeedTestError, units, canStartTest, errorVariant, progress
+      domain/              # SpeedTestEngine, EngineEvent, SpeedTestResult, SpeedTestError, units, canStartTest, dailyLimit, errorVariant, progress
       engines/ndt7/        # locate.ts, protocol.ts, measurements.ts, stats.ts
       engines/ndt7native/  # NativeNdt7 (Turbo Module spec), nativeEvents, nativeRun, NativeNdt7Engine
-      store/               # sessionStore
-      ui/                  # screens/TestScreen, ResultScreen, ServicesScreen, LatencyScreen + components, liveText, resultText, toneColor
+      store/               # sessionStore, dailyTestsStore (persisted)
+      ui/                  # screens/TestScreen, ResultScreen, QualityScreen, LatencyScreen + components, liveText, resultText, toneColor
       content.ts           # Test screen copy
-    verdict/               # pure: domain/thresholds, grade, evaluate, shownMbps, services (table), serviceVerdicts, jitter; content.ts (copy)
+    verdict/               # pure: domain/thresholds, grade, evaluate, shownMbps, qualityLevels, jitter; content.ts (copy)
     insights/              # GeoIpProvider + providers, device adapters (incl. VPN state), insightsStore, DeviceScreen, VpnBadge
     home/                  # HomeScreen
     history/               # HistoryEntry (domain), historyStore (persisted), HistoryScreen
+    sound/                 # SoundPlayer (domain), soundStore (persisted), Vega player
   shared/
     ui/                    # tokens, scale(), Text, FocusButton, FocusCard, FocusSwitch, Dialog, ScreenLayout, useDpadScroll, icons (SVG, ADR 0009)
     lib/                   # http (timeout + AbortSignal), format, logger, storage adapter (MMKV, ADR 0008)
 test/                      # mirrors src/ 1:1
   support/                 # FakeNdt7Native, fixtures, renderWithProviders, store reset helpers
 assets/fonts/              # Geist, Geist Mono + OFL license (Vega loads fonts from the app root)
+assets/sounds/             # start, done, error (FLAC), written by scripts/sounds.mjs
 assets/image/app_icon.png  # manifest icon: 512x512 PNG (a larger icon hides the app from Your Apps)
 assets/raw/SplashScreenImages.zip  # native splash: _loop/loop00000.png (1920x1080) + desc.txt
 store-assets/              # Appstore listing images, uploaded in the Developer Console; not bundled
@@ -67,7 +71,7 @@ ESLint enforces the import rules (see `.eslintrc`).
 
 ## 4. State
 
-Zustand, one store per module.
+Zustand, one store per module, plus the daily test counter in `speedtest` (ADR 0016).
 
 | Store | State | Persisted |
 |---|---|---|
@@ -75,6 +79,8 @@ Zustand, one store per module.
 | `history/historyStore` | `enabled`, `entries` (≤ 50, newest first) | yes, in MMKV (ADR 0012) |
 | `insights/insightsStore` | `connection?`, `device?`, `network: {online, transport: 'wifi' \| 'ethernet' \| 'other' \| 'none', band?}`, `status: 'idle' \| 'loading' \| 'ready' \| 'error'`, `vpn: 'unknown' \| 'off' \| 'on'` | no |
 | `speedtest/sessionStore` | `status: 'idle' \| 'running' \| 'done' \| 'failed'`, `phase?`, `server?`, `liveBps?`, `idleMs?`, `loadedMs?`, `progress` (Ping/Download/Upload, 0–1), `bars` (≤ 120), `peakBps`, `result?`, `error?` (UI variant), `cooldownUntil?` | no |
+| `speedtest/dailyTestsStore` | `day` (local date), `count` | yes, in MMKV (ADR 0016) |
+| `sound/soundStore` | `enabled` | yes, in MMKV (ADR 0017) |
 
 Stores never import other modules' stores. Anything derived from several stores goes in `app/selectors.ts`.
 
@@ -106,19 +112,22 @@ If the geo fetch fails, geo insights are not rendered at all: the header shows n
 
 ### 5.4 Starting a test
 
-`canStartTest({consent, online, cooldownUntil, now})` returns `{ok: true}` or `{ok: false, reason: 'consent' | 'offline' | 'cooldown'}`. The reason drives the Start hint:
+`canStartTest({consent, online, dailyLimitReached, cooldownUntil, now})` returns `{ok: true}` or `{ok: false, reason: 'offline' | 'consent' | 'dailyLimit' | 'cooldown'}`. The reason drives the Start hint:
 
 | Reason | Start shows |
 |---|---|
 | `offline` | "You are offline" |
 | `consent` | "Privacy consent withdrawn" |
+| `dailyLimit` | "Next test", "Tomorrow", "Daily limit: 20 tests" |
 | `cooldown` | A "Next test in 0:ss" countdown |
 
 The cooldown is 30s. It starts after a successful test, and when the user stops a running test (Stop test, or leaving the app). A failed test doesn't start it.
 
+The daily limit is 20 tests per local day (ADR 0016). A run counts as soon as it connects to a test server, even if it then fails or is stopped. At the limit, Result shows "Test again tomorrow" with a one-line reason, and the error overlay shows the same reason under a greyed Try again. `useDailyLimit` lifts it after midnight without a restart.
+
 ### 5.5 Navigation and Back key
 
-The app uses a native stack (`@amazon-devices/react-navigation__native-stack`) with the screens Home, Test, Result, Services, Latency, Device, History and Privacy. Privacy has two modes: `gate` (cold start, Accept only) and `view` (opened from Home). Accepting from the gate resets the stack to Home. A finished test replaces Test with Result, so the stack is Home → Result (→ Services or Latency); Test again replaces Result with Test. Module screens take callbacks as props; route adapters in `app/navigation/` wire them to the stack.
+The app uses a native stack (`@amazon-devices/react-navigation__native-stack`) with the screens Home, Test, Result, Quality, Latency, Device, History and Privacy. Privacy has two modes: `gate` (cold start, Accept only) and `view` (opened from Home). Accepting from the gate resets the stack to Home. A finished test replaces Test with Result, so the stack is Home → Result (→ Quality or Latency); Test again replaces Result with Test. Module screens take callbacks as props; route adapters in `app/navigation/` wire them to the stack.
 
 | Where | Back does |
 |---|---|
@@ -126,7 +135,7 @@ The app uses a native stack (`@amazon-devices/react-navigation__native-stack`) w
 | Stop dialog | Resumes the test |
 | Error overlay | Goes Home |
 | Result | Goes Home |
-| Services | Returns to Result |
+| Quality | Returns to Result |
 | Latency | Returns to Result |
 | History | Returns to Home or Result, wherever it was opened |
 | Clear dialog | Closes it |
@@ -284,13 +293,12 @@ If the tier is `good` and the lag grade is D or F, the tier drops to `limited`.
 
 **Number format:** values ≥ 100 are rounded to whole numbers. Values below 100 show 1 decimal.
 
-### 8.2 Services and jitter
+### 8.2 Quality levels and jitter
 
-**Services** (`verdict/domain/services.ts`, `serviceVerdicts.ts`). A bundled table, never fetched (ADR 0014), gives each of Netflix, Prime Video, YouTube, Disney+, Apple TV and HBO Max a minimum Mbps for HD 720p, Full HD 1080p and 4K, in that order on screen. A figure is `official` (the service's published minimum, with its source URL and check date in a comment) or `typical` (the generic `STREAM_CHECKS` value, shown as "Typically needs N Mbps" instead of "Needs N Mbps").
+**Quality levels** (`verdict/domain/qualityLevels.ts`, ADR 0015). `qualityLevels(downloadBps)` returns the four `STREAM_CHECKS` levels with `marginMbps`: the shown download (`shownMbps`, the same rounding as `evaluate`) minus the level's minimum.
 
-- `serviceVerdicts(downloadBps)` compares the shown download (`shownMbps`, the same rounding as `evaluate`) with each tier. `best` is the highest tier reached, `next` the tier above it (the lowest tier when none is reached, none at 4K).
-- It uses download only. The lag grade never changes a row. The Services screen shows the line "Speed is enough, but lag can still cause stalls." when the grade is in `LAGGY_GRADES` (D or F), via `selectServicesView` in `app/selectors.ts`.
-- The screen shows text names only and a line that the figures are published minimums or typical values and that StreamReady is not affiliated with the services.
+- The Quality screen shows the measured download once, and for each level "Typically needs N Mbps" with "N Mbps to spare", "Just enough" or "N Mbps short". Numbers here drop a trailing ".0" (`formatMbpsPlain`).
+- It uses download only. The lag grade never changes a level. The screen adds a note about stalls when the grade is in `LAGGY_GRADES` (D or F), via `selectQualityView` in `app/selectors.ts`.
 
 **Jitter** (`verdict/domain/jitter.ts`). `jitterLevel` maps the shown whole-ms value (`Math.round`) to a level and tone: under 10 ms Steady (good), under 30 ms Uneven (warn), otherwise Unstable (bad). The Latency screen shows jitter as a third card with the level label and one explanation line. These are starting values, to be confirmed in device QA. Jitter is display only: it does not enter `evaluate`, the grade or the history.
 
@@ -346,19 +354,20 @@ The 6 design scenarios (`good`, `goodSingle4K`, `fastButLaggy`, `limited`, `poor
   - Primitives (`FocusButton` in primary and secondary variants, `FocusCard`) are built on Vega focus management.
   - Focused style: 3px lime border, scale 1.05. Primary buttons fill lime.
   - Disabled-but-focusable style: grey, scale 1.03, and pressing does nothing.
+  - Exception: at the daily limit the start button leaves the D-pad order until midnight, and the nearest working button takes focus (`useBlockedFocus`).
 - **Initial focus:**
 
 | Screen | Initial focus |
 |---|---|
-| Home | Start |
-| Result | Test again |
-| Services | Back to result |
+| Home | Start (Device & connection at the daily limit) |
+| Result | Test again (Quality levels at the daily limit) |
+| Quality | Back to result |
 | Latency | Back to result |
 | Privacy (pending) | Accept |
 | Privacy (decided) | Back |
 | Stop dialog | Keep testing |
 | Exit dialog | Stay |
-| Error overlay | Try again |
+| Error overlay | Try again (Back to home at the daily limit) |
 | History | Save history |
 | Clear dialog | Keep history |
 
@@ -379,9 +388,9 @@ On error:
 |---|---|---|---|
 | `connectionLost` | `network_lost`, or offline during the test | Connection lost. | Your TV dropped off the internet during the test. Check your Wi‑Fi or network cable, then try again. |
 | `serversUnavailable` | `locate_failed`, `no_servers` | Test servers are busy. | We couldn't reach a test server right now. This usually clears up in a minute. |
-| `interrupted` | `connect_failed`, `timeout`, `protocol` | The test didn't finish. | Something interrupted the measurement before we got a reliable result. Running it again usually works. |
+| `interrupted` | `connect_failed`, `timeout`, `protocol` | The test didn't finish. | Something interrupted the measurement before we got a reliable result. Running it again usually works. (The last sentence is left out at the daily limit.) |
 
-While the device is offline, `connectionLost` shows a disabled Try again and the hint "Waiting for connection…". `aborted` is never shown in the UI. Error codes go only to the dev logger.
+At the daily limit, every variant shows a disabled Try again and the reason (5.4). While the device is offline, `connectionLost` shows a disabled Try again and the hint "Waiting for connection…". `aborted` is never shown in the UI. Error codes go only to the dev logger.
 
 ## 10. Testing
 
@@ -406,10 +415,29 @@ ADR 0012. `app/providers/historyRecorder.ts` watches the session store and recor
 
 - Only the 50 latest results are kept. "Save history" off stops saving and keeps saved results; "Clear history" asks first, then deletes all of them. With nothing saved, Clear is greyed out.
 - The table is not focusable: focus stays on the switch and Clear, and ▲/▼ scroll the rows (`useDpadScroll`, as on the Privacy screen). Rows are memoized.
-- Home's History card shows "Off", "No results yet" or "N saved results". The Result actions are Test again, Services, Why it lags and History, in that order; there is no Back button (the Back key goes Home).
+- Home's History card shows "Off", "No results yet" or "N saved results". The Result actions are Test again, Quality levels, Why it lags and History, in that order; there is no Back button (the Back key goes Home).
 - Withdrawing consent doesn't hide or delete the history.
 
-## 12. Decisions
+## 12. Sounds
+
+ADR 0017. `app/providers/soundCues.ts` connects the session to `SoundPlayer`; the engine and the session store know nothing about sound.
+
+| Moment | What happens |
+|---|---|
+| Home or Result is on screen, a test is allowed and Sound is on | One player is open with `start` loaded, silent (`app/hooks/useStartSound.ts`) |
+| Start or Test again is pressed | `start` plays if it is loaded; the test begins in the same call either way |
+| Try again after an error | No sound |
+| Before the first connection to a test server | The player closes, even mid-sound |
+| Download and upload | No player, no file loading |
+| The run ends with a result, or fails | `done` or `error` plays from a new player |
+| The user stops the test, turns Sound off, or the app goes to the background | The player closes |
+| Another screen, the cooldown, the daily limit, or no network | A loaded `start` is closed |
+
+- A blocked press, moving the focus and opening an old result are silent.
+- The `Sound` switch is on Home, under the cards, on by default. Down from the cards reaches it, Up goes back.
+- `pnpm run sounds` writes `assets/sounds/`; `node scripts/sounds.mjs --check` compares the files and their loudness.
+
+## 13. Decisions
 
 - [0001 Modular domain architecture](adr/0001-modular-domain-architecture.md)
 - [0002 ndt7 as the first speed test engine](adr/0002-ndt7-first-speed-test-engine.md) (superseded by 0006)
@@ -423,4 +451,7 @@ ADR 0012. `app/providers/historyRecorder.ts` watches the session store and recor
 - [0010 Changesets for versioning and release notes](adr/0010-changesets-versioning.md)
 - [0011 VPN detection and device-side latency under VPN](adr/0011-vpn-detection-and-device-latency.md)
 - [0012 Local test history](adr/0012-local-test-history.md)
-- [0014 Streaming figures per service](adr/0014-service-streaming-figures.md)
+- [0014 Streaming figures per service](adr/0014-service-streaming-figures.md) (superseded by 0015)
+- [0015 Generic quality levels instead of service names](adr/0015-generic-quality-levels.md)
+- [0016 Daily test limit](adr/0016-daily-test-limit.md)
+- [0017 Sounds around a speed test](adr/0017-sounds-around-a-test.md)

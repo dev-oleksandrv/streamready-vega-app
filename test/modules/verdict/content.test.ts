@@ -70,46 +70,18 @@ describe('verdictContent', () => {
     expect(verdictContent.needs(25)).toBe('Needs 25 Mbps');
   });
 
-  describe('services', () => {
-    it('names the six services', () => {
-      expect(verdictContent.services.names).toEqual({
-        netflix: 'Netflix',
-        primeVideo: 'Prime Video',
-        youtube: 'YouTube',
-        disneyPlus: 'Disney+',
-        appleTv: 'Apple TV',
-        hboMax: 'HBO Max',
-      });
-    });
-
-    it('reuses the check labels for tiers', () => {
-      expect(verdictContent.services.tiers).toEqual({
-        hd: 'HD 720p',
-        fhd: 'Full HD 1080p',
-        uhd: '4K Ultra HD',
-      });
+  describe('quality', () => {
+    it('formats the need line', () => {
+      expect(verdictContent.quality.need(25)).toBe('Typically needs 25 Mbps');
     });
 
     test.each([
-      [{tier: 'uhd', minMbps: 15, source: 'official'}, 'Needs 15 Mbps'],
-      [
-        {tier: 'uhd', minMbps: 25, source: 'typical'},
-        'Typically needs 25 Mbps',
-      ],
-      [{tier: 'hd', minMbps: 2.5, source: 'official'}, 'Needs 2.5 Mbps'],
-    ] as const)('need %j', (tier, text) => {
-      expect(verdictContent.services.need(tier)).toBe(text);
-    });
-
-    it('formats the next line and the none text', () => {
-      expect(
-        verdictContent.services.next({
-          tier: 'uhd',
-          minMbps: 15,
-          source: 'official',
-        }),
-      ).toBe('4K Ultra HD · Needs 15 Mbps');
-      expect(verdictContent.services.none).toBe('Not enough for HD');
+      [161, '161 Mbps to spare'],
+      [0.1, '0.1 Mbps to spare'],
+      [0, 'Just enough'],
+      [-0.1, '0.1 Mbps short'],
+    ])('margin %s', (mbps, text) => {
+      expect(verdictContent.quality.margin(mbps)).toBe(text);
     });
   });
 

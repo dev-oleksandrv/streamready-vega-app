@@ -44,5 +44,6 @@ paths:
 - `verdict` is pure functions plus a config table. Thresholds and copy are data, not branches scattered in UI.
 - Changing a threshold or copy: update `verdict` config/content and the table tests together.
 - The 6 design scenarios (`good`, `goodSingle4K`, `fastButLaggy`, `limited`, `poorHdOnly`, `poor`) must stay as test cases.
-- Service table (`verdict/domain/services.ts`, ADR 0014): an `official` figure needs a source comment with the service's own URL and the date checked; a `typical` figure reads `STREAM_CHECKS`, never a copied number. It is bundled, never fetched. Update the table, its comment and the table tests together.
+- Quality levels (`verdict/domain/qualityLevels.ts`, ADR 0015) read `STREAM_CHECKS`, never a copied number. No streaming service names in the app or its data.
+- Daily limit (`speedtest/domain/dailyLimit.ts`, ADR 0016): a run counts at the engine's `server` event. Every screen that can start a test must respect the `dailyLimit` start reason.
 - Jitter levels (`JITTER_LEVELS`: Steady under 10 ms, Uneven under 30 ms) work on the shown whole-ms value; change them in the config and the table tests together.

@@ -2,10 +2,6 @@
 
 Internet speed test for Fire TV (Vega OS) that tells you whether your TV can stream in 4K.
 
-## Status
-
-Pre-release, under active development.
-
 ## What it measures
 
 - **Download** and **upload** speed
@@ -13,9 +9,9 @@ Pre-release, under active development.
 - **Latency under load** — graded A–F, the usual cause of buffering on a "fast" connection
 - **Jitter** — how much the delay jumps while downloading
 - **Streaming verdict** — HD 720p, Full HD 1080p, 4K, and two 4K TVs at once
-- **Per-service verdicts** — the best quality Netflix, Prime Video, YouTube, Disney+, Apple TV and HBO Max can play at your speed
+- **Quality levels** — how much speed you have to spare, or how much is missing, for each of those
 
-Measurements use the open [M-Lab ndt7](https://www.measurementlab.net/) protocol, implemented directly over WebSocket for Vega.
+Measurements use the open [M-Lab ndt7](https://www.measurementlab.net/) protocol, implemented directly over WebSocket for Vega. The app runs up to 20 tests a day per device, to stay well within M-Lab's [acceptable use policy](https://www.measurementlab.net/aup/).
 
 ## Privacy
 
@@ -45,7 +41,7 @@ See the [Vega documentation](https://developer.amazon.com/docs/vega/latest/) for
 
 ```
 src/app/       composition root: navigation, providers (DI), header, cross-module selectors
-src/modules/   privacy · speedtest (engines/ndt7) · verdict · insights · home
+src/modules/   privacy · speedtest (engines/ndt7) · verdict · insights · home · history · sound
 src/shared/    ui (tokens, focus primitives), lib (http, format, logger, storage)
 test/          mirrors src/ 1:1; test/support/ holds fakes and fixtures
 ```
@@ -59,6 +55,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Security
 
 See [SECURITY.md](SECURITY.md).
+
+## Sounds
+
+The sounds are our own work. `scripts/sounds.mjs` computes them from formulas, without recordings or libraries, and always writes the same bytes (`pnpm run sounds`).
+
+| File in `assets/sounds/` | Heard when | How it is made | License |
+|---|---|---|---|
+| `start.flac` | You press Start or Test again | Two rising sine notes, D5 and A5, 0.12 s | Apache-2.0 |
+| `done.flac` | The result is ready | Three sine notes, D5, A5 and D6, 0.68 s | Apache-2.0 |
+| `error.flac` | The test failed | Two falling sine notes, A4 and F4, 0.38 s | Apache-2.0 |
 
 ## License
 

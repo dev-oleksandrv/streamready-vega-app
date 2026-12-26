@@ -21,8 +21,20 @@ import {
   type ConsentStore,
 } from '~/modules/privacy';
 import {
+  createSoundStore,
+  createVegaSoundPlayer,
+  hydrateSoundStore,
+  SoundProvider,
+  type SoundPlayer,
+  type SoundStore,
+} from '~/modules/sound';
+import {
+  createDailyTestsStore,
   createSessionStore,
+  DailyTestsProvider,
+  hydrateDailyTestsStore,
   SessionProvider,
+  type DailyTestsStore,
   type SessionStore,
 } from '~/modules/speedtest';
 import {createMmkvStorage} from '~/shared/lib/storage';
@@ -30,6 +42,11 @@ import {createMmkvStorage} from '~/shared/lib/storage';
 import {COOLDOWN_MS} from '../config/app';
 import {createGeoProvider} from './geoProvider';
 import {connectHistoryRecorder} from './historyRecorder';
+import {
+  connectSoundCues,
+  whileSoundIsOn,
+  withSilentMeasurement,
+} from './soundCues';
 import {createSpeedTestEngine} from './speedTestEngine';
 
 export interface AppProvidersProps {
@@ -41,6 +58,11 @@ export interface AppProvidersProps {
   sessionStore?: SessionStore;
   /** Expected hydrated; production builds and hydrates its own. */
   historyStore?: HistoryStore;
+  /** Expected hydrated, like historyStore. */
+  dailyTestsStore?: DailyTestsStore;
+  /** Expected hydrated, like historyStore. */
+  soundStore?: SoundStore;
+  soundPlayer?: SoundPlayer;
   /** Defaults to refreshing insights. */
   onConsentAccepted?: () => Promise<void>;
 }
@@ -52,9 +74,12 @@ export const AppProviders = ({
   networkMonitor,
   sessionStore,
   historyStore,
+  dailyTestsStore,
+  soundStore,
+  soundPlayer,
   onConsentAccepted,
 }: AppProvidersProps) => {
-  // One MMKV instance for every persisted store (ADR 0008, ADR 0012).
+  // One MMKV instance for every persisted store (ADR 0008, 0012, 0016, 0017).
   const [storage] = useState(() => createMmkvStorage());
   const [consent] = useState(() => consentStore ?? createConsentStore(storage));
   const [history] = useState(() => {
@@ -67,6 +92,25 @@ export const AppProviders = ({
     hydrateHistoryStore(store);
     return store;
   });
+  const [dailyTests] = useState(() => {
+    if (dailyTestsStore) {
+      return dailyTestsStore;
+    }
+    const store = createDailyTestsStore(storage);
+    hydrateDailyTestsStore(store);
+    return store;
+  });
+  const [sound] = useState(() => {
+    if (soundStore) {
+      return soundStore;
+    }
+    const store = createSoundStore(storage);
+    hydrateSoundStore(store);
+    return store;
+  });
+  const [player] = useState(() =>
+    whileSoundIsOn(soundPlayer ?? createVegaSoundPlayer(), sound),
+  );
   const [insights] = useState(
     () =>
       insightsStore ??
@@ -82,13 +126,17 @@ export const AppProviders = ({
       sessionStore ??
       createSessionStore({
         createEngine: () =>
-          createSpeedTestEngine(
-            undefined,
-            undefined,
-            () => insights.getState().refreshVpn() === 'on',
+          withSilentMeasurement(
+            createSpeedTestEngine(
+              undefined,
+              undefined,
+              () => insights.getState().refreshVpn() === 'on',
+            ),
+            player,
           ),
         now: Date.now,
         cooldownMs: COOLDOWN_MS,
+        onServerConnected: () => dailyTests.getState().record(Date.now()),
       }),
   );
   const refreshInsights = useCallback(
@@ -100,6 +148,10 @@ export const AppProviders = ({
     () => connectHistoryRecorder({session, insights, consent, history}),
     [session, insights, consent, history],
   );
+  useEffect(
+    () => connectSoundCues({session, sound, player}),
+    [session, sound, player],
+  );
 
   return (
     <ConsentProvider
@@ -107,7 +159,13 @@ export const AppProviders = ({
       onConsentAccepted={onConsentAccepted ?? refreshInsights}>
       <InsightsProvider store={insights} monitor={monitor}>
         <SessionProvider store={session}>
-          <HistoryProvider store={history}>{children}</HistoryProvider>
+          <DailyTestsProvider store={dailyTests}>
+            <HistoryProvider store={history}>
+              <SoundProvider store={sound} player={player}>
+                {children}
+              </SoundProvider>
+            </HistoryProvider>
+          </DailyTestsProvider>
         </SessionProvider>
       </InsightsProvider>
     </ConsentProvider>

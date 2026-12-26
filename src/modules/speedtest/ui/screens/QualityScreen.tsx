@@ -1,23 +1,30 @@
 import React from 'react';
 import {StyleSheet, View} from 'react-native';
 
-import {type ServiceVerdict} from '~/modules/verdict';
+import type {QualityLevel} from '~/modules/verdict';
+import {formatMbpsPlain} from '~/shared/lib/format';
 import {colors, FocusButton, scale, ScreenLayout, Text} from '~/shared/ui';
 
 import {testContent} from '../../content';
-import {ServiceRow} from '../components/ServiceRow';
+import {QualityRow} from '../components/QualityRow';
 
-const copy = testContent.services;
+const copy = testContent.quality;
 
-export interface ServicesScreenProps {
-  rows: readonly ServiceVerdict[];
-  /** Speed is enough but lag can still stall; adds a note. */
+export interface QualityScreenProps {
+  downloadBps: number;
+  levels: readonly QualityLevel[];
+  /** Lag can stall video at any speed; adds a note. */
   laggy: boolean;
   /** Back to Result; the Back key does the same via the stack. */
   onBack: () => void;
 }
 
-export const ServicesScreen = ({rows, laggy, onBack}: ServicesScreenProps) => (
+export const QualityScreen = ({
+  downloadBps,
+  levels,
+  laggy,
+  onBack,
+}: QualityScreenProps) => (
   <ScreenLayout style={styles.grid}>
     <View style={styles.left}>
       <Text weight="medium" style={styles.eyebrow}>
@@ -26,13 +33,19 @@ export const ServicesScreen = ({rows, laggy, onBack}: ServicesScreenProps) => (
       <Text weight="semibold" style={styles.headline}>
         {copy.headline}
       </Text>
-      <Text style={styles.body}>{copy.disclaimer}</Text>
+      <View>
+        <Text style={styles.speedLabel}>{copy.yourSpeed}</Text>
+        <Text weight="semibold" style={styles.speed}>
+          {`${formatMbpsPlain(downloadBps)} ${testContent.units.mbps}`}
+        </Text>
+      </View>
+      <Text style={styles.body}>{copy.typical}</Text>
       {laggy ? <Text style={styles.lag}>{copy.laggy}</Text> : null}
       <FocusButton label={copy.back} onPress={onBack} hasTVPreferredFocus />
     </View>
     <View style={styles.right}>
-      {rows.map((row) => (
-        <ServiceRow key={row.id} row={row} />
+      {levels.map((level) => (
+        <QualityRow key={level.id} level={level} />
       ))}
     </View>
   </ScreenLayout>
@@ -51,6 +64,8 @@ const styles = StyleSheet.create({
     lineHeight: scale(92),
     letterSpacing: scale(-3.96),
   },
+  speedLabel: {fontSize: scale(26), color: colors.textMuted},
+  speed: {fontSize: scale(56), letterSpacing: scale(-1.68)},
   body: {
     fontSize: scale(26),
     lineHeight: scale(38),
@@ -63,5 +78,5 @@ const styles = StyleSheet.create({
     color: colors.amber,
     maxWidth: scale(760),
   },
-  right: {width: scale(840), gap: scale(12)},
+  right: {width: scale(900), gap: scale(16)},
 });

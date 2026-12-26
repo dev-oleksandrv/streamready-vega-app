@@ -8,6 +8,11 @@ import {
 } from '~/modules/speedtest';
 import {evaluate} from '~/modules/verdict';
 import {colors} from '~/shared/ui';
+import {
+  applyInitialFocus,
+  framed,
+  isFocusable,
+} from '../../../../support/tvFocus';
 import {flatStyle} from '../../../../support/style';
 
 const finishedAt = new Date(2026, 9, 11, 20, 41).getTime();
@@ -36,7 +41,7 @@ function setup(
     startCheck: {ok: true},
     cooldownSeconds: 0,
     onTestAgain: jest.fn(),
-    onOpenServices: jest.fn(),
+    onOpenQuality: jest.fn(),
     onOpenLatency: jest.fn(),
     onOpenHistory: jest.fn(),
     ...overrides,
@@ -104,11 +109,11 @@ describe('ResultScreen', () => {
   it('buttons call their handlers', () => {
     const props = setup();
     fireEvent.press(screen.getByRole('button', {name: 'Test again'}));
-    fireEvent.press(screen.getByRole('button', {name: 'Services'}));
+    fireEvent.press(screen.getByRole('button', {name: 'Quality levels'}));
     fireEvent.press(screen.getByRole('button', {name: 'Why it lags'}));
     fireEvent.press(screen.getByRole('button', {name: 'History'}));
     expect(props.onTestAgain).toHaveBeenCalledTimes(1);
-    expect(props.onOpenServices).toHaveBeenCalledTimes(1);
+    expect(props.onOpenQuality).toHaveBeenCalledTimes(1);
     expect(props.onOpenLatency).toHaveBeenCalledTimes(1);
     expect(props.onOpenHistory).toHaveBeenCalledTimes(1);
   });
@@ -117,7 +122,7 @@ describe('ResultScreen', () => {
     setup();
     expect(
       screen.getAllByRole('button').map((b) => b.props.accessibilityLabel),
-    ).toEqual(['Test again', 'Services', 'Why it lags', 'History']);
+    ).toEqual(['Test again', 'Quality levels', 'Why it lags', 'History']);
     expect(screen.queryByRole('button', {name: 'Back'})).toBeNull();
   });
 
@@ -128,6 +133,30 @@ describe('ResultScreen', () => {
     });
     fireEvent.press(screen.getByRole('button', {name: 'Test again in 27s'}));
     expect(props.onTestAgain).not.toHaveBeenCalled();
+  });
+
+  it('daily limit wins over the cooldown and says when to come back', () => {
+    const props = setup({
+      startCheck: {ok: false, reason: 'dailyLimit'},
+      cooldownSeconds: 27,
+    });
+    fireEvent.press(screen.getByText('Test again tomorrow'));
+    expect(props.onTestAgain).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(
+        "You've run 20 tests today, the daily limit. You can test again after midnight.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it('daily limit: Quality levels has the focus, also after midnight', () => {
+    const props = setup({startCheck: {ok: false, reason: 'dailyLimit'}});
+    applyInitialFocus();
+    expect(framed()).toEqual(['Quality levels']);
+    expect(isFocusable('Test again tomorrow')).toBe(false);
+    screen.rerender(<ResultScreen {...props} startCheck={{ok: true}} />);
+    expect(framed()).toEqual(['Quality levels']);
+    expect(isFocusable('Test again')).toBe(true);
   });
 
   test.each(['offline', 'consent'] as const)(

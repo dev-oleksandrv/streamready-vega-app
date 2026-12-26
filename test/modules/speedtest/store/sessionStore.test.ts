@@ -57,6 +57,41 @@ describe('sessionStore', () => {
     expect(store.getState().cooldownUntil).toBe(31_000);
   });
 
+  describe('onServerConnected', () => {
+    function counting() {
+      const fake = createFakeEngine();
+      const onServerConnected = jest.fn();
+      const store = createSessionStore({
+        createEngine: fake.createEngine,
+        onServerConnected,
+      });
+      store.getState().start();
+      return {store, fake, onServerConnected};
+    }
+    const server: EngineEvent = {type: 'server', server: TEST_RESULT.server};
+
+    it('fires once, before any flush, and again for the next run', () => {
+      const {store, fake, onServerConnected} = counting();
+      fake.last().emit(server);
+      fake.last().emit(server);
+      expect(onServerConnected).toHaveBeenCalledTimes(1);
+      store.getState().stop();
+      store.getState().start();
+      fake.last().emit(server);
+      expect(onServerConnected).toHaveBeenCalledTimes(2);
+      store.getState().stop();
+    });
+
+    it('stays silent when no server was reached', async () => {
+      const {store, fake, onServerConnected} = counting();
+      fake.last().emit({type: 'phase', phase: 'latency'});
+      fake.last().reject('connect_failed');
+      await settle();
+      expect(store.getState().status).toBe('failed');
+      expect(onServerConnected).not.toHaveBeenCalled();
+    });
+  });
+
   it('start runs the engine once and is ignored while running', () => {
     const {store, fake} = setup();
     store.getState().start();

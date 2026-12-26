@@ -1,3 +1,5 @@
+import {DAILY_TEST_LIMIT} from './domain/dailyLimit';
+
 export const testContent = {
   empty: '—',
   steps: {ping: 'Ping', download: 'Download', upload: 'Upload'},
@@ -35,7 +37,7 @@ export const testContent = {
     },
     interrupted: {
       title: "The test didn't finish.",
-      body: 'Something interrupted the measurement before a reliable result came in. Running it again usually works.',
+      body: 'Something interrupted the measurement before a reliable result came in.',
     },
   },
   result: {
@@ -54,7 +56,8 @@ export const testContent = {
       `Near your stick's Wi‑Fi limit (~${mbps} Mbps)`,
     testAgain: 'Test again',
     testAgainIn: (seconds: number) => `Test again in ${seconds}s`,
-    services: 'Services',
+    testAgainTomorrow: 'Test again tomorrow',
+    quality: 'Quality levels',
     whyItLags: 'Why it lags',
     history: 'History',
   },
@@ -67,14 +70,19 @@ export const testContent = {
     stalls: 'Frequent stalls',
     back: 'Back to result',
   },
-  services: {
-    eyebrow: 'By service',
-    headline: 'What each app can play.',
-    disclaimer:
-      "Figures are each service's published minimums, or typical values where none is published. StreamReady is not affiliated with these services.",
-    laggy: 'Speed is enough, but lag can still cause stalls.',
+  quality: {
+    eyebrow: 'Quality levels',
+    headline: 'Your speed at each quality level.',
+    yourSpeed: 'Your download speed',
+    typical:
+      'These are typical speeds for smooth streaming. Some apps need a little more or less.',
+    laggy:
+      'Delay spikes when your network is busy, so video can still stall even with speed to spare.',
     back: 'Back to result',
   },
+  dailyLimit: `You've run ${DAILY_TEST_LIMIT} tests today, the daily limit. You can test again after midnight.`,
+  /** Follows errors.interrupted.body while another run is possible today. */
+  rerun: 'Running it again usually works.',
   retry: 'Try again',
   home: 'Back to home',
   waiting: 'Waiting for connection…',

@@ -3,7 +3,14 @@ import {StyleSheet, View} from 'react-native';
 
 import {verdictContent, type Verdict} from '~/modules/verdict';
 import {formatMbps, formatMs} from '~/shared/lib/format';
-import {colors, FocusButton, scale, ScreenLayout, Text} from '~/shared/ui';
+import {
+  colors,
+  FocusButton,
+  scale,
+  ScreenLayout,
+  Text,
+  useBlockedFocus,
+} from '~/shared/ui';
 
 import {testContent} from '../../content';
 import type {StartCheck} from '../../domain/canStartTest';
@@ -26,8 +33,10 @@ export interface ResultScreenProps {
   startCheck: StartCheck;
   /** > 0 appends "in Ns" to Test again. */
   cooldownSeconds: number;
+  /** False while another screen covers this one. */
+  active?: boolean;
   onTestAgain: () => void;
-  onOpenServices: () => void;
+  onOpenQuality: () => void;
   onOpenLatency: () => void;
   onOpenHistory: () => void;
 }
@@ -39,8 +48,9 @@ export const ResultScreen = ({
   now,
   startCheck,
   cooldownSeconds,
+  active = true,
   onTestAgain,
-  onOpenServices,
+  onOpenQuality,
   onOpenLatency,
   onOpenHistory,
 }: ResultScreenProps) => {
@@ -51,6 +61,15 @@ export const ResultScreen = ({
     verdict.nearDeviceLimit && deviceLimitMbps !== undefined
       ? copy.nearLimit(deviceLimitMbps)
       : undefined;
+
+  const dailyLimit = !startCheck.ok && startCheck.reason === 'dailyLimit';
+  const focus = useBlockedFocus({blocked: dailyLimit, active});
+  let testAgainLabel: string = copy.testAgain;
+  if (dailyLimit) {
+    testAgainLabel = copy.testAgainTomorrow;
+  } else if (cooldownSeconds > 0) {
+    testAgainLabel = copy.testAgainIn(cooldownSeconds);
+  }
 
   return (
     <ScreenLayout style={styles.grid}>
@@ -84,19 +103,25 @@ export const ResultScreen = ({
         </View>
         <View style={styles.actions}>
           <FocusButton
-            label={
-              cooldownSeconds > 0
-                ? copy.testAgainIn(cooldownSeconds)
-                : copy.testAgain
-            }
+            key={focus.mainKey}
+            ref={focus.mainRef}
+            label={testAgainLabel}
             variant="primary"
             compact
             minWidth={scale(300)}
             disabled={!startCheck.ok}
+            focusable={!dailyLimit}
             onPress={onTestAgain}
-            hasTVPreferredFocus
+            onFocusChange={focus.onMainFocusChange}
+            hasTVPreferredFocus={focus.preferMain}
           />
-          <FocusButton label={copy.services} compact onPress={onOpenServices} />
+          <FocusButton
+            ref={focus.fallbackRef}
+            label={copy.quality}
+            compact
+            onPress={onOpenQuality}
+            hasTVPreferredFocus={focus.preferFallback}
+          />
           <FocusButton label={copy.whyItLags} compact onPress={onOpenLatency} />
           <FocusButton label={copy.history} compact onPress={onOpenHistory} />
         </View>
@@ -126,6 +151,10 @@ export const ResultScreen = ({
             caption={copy.loaded(formatMs(result.loadedLatencyMs))}
           />
         </View>
+        {/* Not under the buttons: a two-line headline leaves no room there. */}
+        {dailyLimit ? (
+          <Text style={styles.limit}>{testContent.dailyLimit}</Text>
+        ) : null}
       </View>
     </ScreenLayout>
   );
@@ -154,6 +183,12 @@ const styles = StyleSheet.create({
   checks: {gap: scale(16), maxWidth: scale(980)},
   checkRow: {flexDirection: 'row', gap: scale(16)},
   actions: {flexDirection: 'row', gap: scale(16), marginTop: scale(8)},
+  limit: {
+    fontSize: scale(26),
+    lineHeight: scale(38),
+    color: colors.amber,
+    marginTop: scale(12),
+  },
   right: {width: scale(620), justifyContent: 'center', gap: scale(16)},
   tiles: {flexDirection: 'row', gap: scale(16)},
 });

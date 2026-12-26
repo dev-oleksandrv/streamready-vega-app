@@ -1,6 +1,6 @@
 # 0014. Streaming figures per service
 
-- Status: Accepted
+- Status: Superseded by [0015](0015-generic-quality-levels.md)
 - Date: 2026-11-13
 
 ## Context
