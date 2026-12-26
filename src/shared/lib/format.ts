@@ -20,6 +20,11 @@ export function formatMbps(bps: number): string {
   return value >= 100 ? value.toString() : value.toFixed(1);
 }
 
+/** formatMbps without a trailing ".0", for text that sits next to whole numbers. */
+export function formatMbpsPlain(bps: number): string {
+  return formatMbps(bps).replace(/\.0$/, '');
+}
+
 export function formatMs(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) {
     return DASH;

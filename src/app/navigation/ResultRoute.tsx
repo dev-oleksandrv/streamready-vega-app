@@ -56,6 +56,7 @@ export const ResultRoute = ({
   }
   return (
     <ResultScreen
+      active={focused}
       result={result}
       verdict={view.verdict}
       deviceLimitMbps={view.deviceLimitMbps}

@@ -1,9 +1,10 @@
 import React from 'react';
 
-import {Dialog, FocusButton} from '~/shared/ui';
+import {Dialog} from '~/shared/ui';
 
 import {testContent as copy} from '../../content';
 import type {TestErrorVariant} from '../../domain/errorVariant';
+import {TestErrorActions} from './TestErrorActions';
 
 export interface TestErrorDialogProps {
   /** Hidden when undefined. */
@@ -32,23 +33,23 @@ export const TestErrorDialog = ({
   } else if (waiting) {
     hint = copy.waiting;
   }
+  let body: string = copy.errors[variant].body;
+  if (variant === 'interrupted' && !dailyLimitReached) {
+    body = `${body} ${copy.rerun}`;
+  }
   return (
     <Dialog
       visible
       title={copy.errors[variant].title}
-      body={copy.errors[variant].body}
+      body={body}
       hint={hint}
       actions={
-        <>
-          <FocusButton
-            label={copy.retry}
-            variant="primary"
-            disabled={dailyLimitReached || waiting}
-            onPress={onRetry}
-            hasTVPreferredFocus
-          />
-          <FocusButton label={copy.home} onPress={onHome} />
-        </>
+        <TestErrorActions
+          waiting={waiting}
+          dailyLimitReached={dailyLimitReached}
+          onRetry={onRetry}
+          onHome={onHome}
+        />
       }
     />
   );

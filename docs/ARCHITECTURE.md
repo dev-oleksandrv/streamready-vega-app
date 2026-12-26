@@ -293,7 +293,7 @@ If the tier is `good` and the lag grade is D or F, the tier drops to `limited`.
 
 **Quality levels** (`verdict/domain/qualityLevels.ts`, ADR 0015). `qualityLevels(downloadBps)` returns the four `STREAM_CHECKS` levels with `marginMbps`: the shown download (`shownMbps`, the same rounding as `evaluate`) minus the level's minimum.
 
-- The Quality screen shows the measured download once, and for each level "Typically needs N Mbps" with "N Mbps to spare", "Just enough" or "N Mbps short".
+- The Quality screen shows the measured download once, and for each level "Typically needs N Mbps" with "N Mbps to spare", "Just enough" or "N Mbps short". Numbers here drop a trailing ".0" (`formatMbpsPlain`).
 - It uses download only. The lag grade never changes a level. The screen adds a note about stalls when the grade is in `LAGGY_GRADES` (D or F), via `selectQualityView` in `app/selectors.ts`.
 
 **Jitter** (`verdict/domain/jitter.ts`). `jitterLevel` maps the shown whole-ms value (`Math.round`) to a level and tone: under 10 ms Steady (good), under 30 ms Uneven (warn), otherwise Unstable (bad). The Latency screen shows jitter as a third card with the level label and one explanation line. These are starting values, to be confirmed in device QA. Jitter is display only: it does not enter `evaluate`, the grade or the history.
@@ -350,19 +350,20 @@ The 6 design scenarios (`good`, `goodSingle4K`, `fastButLaggy`, `limited`, `poor
   - Primitives (`FocusButton` in primary and secondary variants, `FocusCard`) are built on Vega focus management.
   - Focused style: 3px lime border, scale 1.05. Primary buttons fill lime.
   - Disabled-but-focusable style: grey, scale 1.03, and pressing does nothing.
+  - Exception: at the daily limit the start button leaves the D-pad order until midnight, and the nearest working button takes focus (`useBlockedFocus`).
 - **Initial focus:**
 
 | Screen | Initial focus |
 |---|---|
-| Home | Start |
-| Result | Test again |
+| Home | Start (Device & connection at the daily limit) |
+| Result | Test again (Quality levels at the daily limit) |
 | Quality | Back to result |
 | Latency | Back to result |
 | Privacy (pending) | Accept |
 | Privacy (decided) | Back |
 | Stop dialog | Keep testing |
 | Exit dialog | Stay |
-| Error overlay | Try again |
+| Error overlay | Try again (Back to home at the daily limit) |
 | History | Save history |
 | Clear dialog | Keep history |
 
@@ -383,7 +384,7 @@ On error:
 |---|---|---|---|
 | `connectionLost` | `network_lost`, or offline during the test | Connection lost. | Your TV dropped off the internet during the test. Check your Wi‑Fi or network cable, then try again. |
 | `serversUnavailable` | `locate_failed`, `no_servers` | Test servers are busy. | We couldn't reach a test server right now. This usually clears up in a minute. |
-| `interrupted` | `connect_failed`, `timeout`, `protocol` | The test didn't finish. | Something interrupted the measurement before we got a reliable result. Running it again usually works. |
+| `interrupted` | `connect_failed`, `timeout`, `protocol` | The test didn't finish. | Something interrupted the measurement before we got a reliable result. Running it again usually works. (The last sentence is left out at the daily limit.) |
 
 At the daily limit, every variant shows a disabled Try again and the reason (5.4). While the device is offline, `connectionLost` shows a disabled Try again and the hint "Waiting for connection…". `aborted` is never shown in the UI. Error codes go only to the dev logger.
 

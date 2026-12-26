@@ -8,6 +8,11 @@ import {
 } from '~/modules/speedtest';
 import {evaluate} from '~/modules/verdict';
 import {colors} from '~/shared/ui';
+import {
+  applyInitialFocus,
+  framed,
+  isFocusable,
+} from '../../../../support/tvFocus';
 import {flatStyle} from '../../../../support/style';
 
 const finishedAt = new Date(2026, 9, 11, 20, 41).getTime();
@@ -135,16 +140,23 @@ describe('ResultScreen', () => {
       startCheck: {ok: false, reason: 'dailyLimit'},
       cooldownSeconds: 27,
     });
-    const button = screen.getByRole('button', {name: 'Test again tomorrow'});
-    expect(button).toBeDisabled();
-    expect(button.props.hasTVPreferredFocus).toBe(true);
-    fireEvent.press(button);
+    fireEvent.press(screen.getByText('Test again tomorrow'));
     expect(props.onTestAgain).not.toHaveBeenCalled();
     expect(
       screen.getByText(
         "You've run 20 tests today, the daily limit. You can test again after midnight.",
       ),
     ).toBeTruthy();
+  });
+
+  it('daily limit: Quality levels has the focus, also after midnight', () => {
+    const props = setup({startCheck: {ok: false, reason: 'dailyLimit'}});
+    applyInitialFocus();
+    expect(framed()).toEqual(['Quality levels']);
+    expect(isFocusable('Test again tomorrow')).toBe(false);
+    screen.rerender(<ResultScreen {...props} startCheck={{ok: true}} />);
+    expect(framed()).toEqual(['Quality levels']);
+    expect(isFocusable('Test again')).toBe(true);
   });
 
   test.each(['offline', 'consent'] as const)(

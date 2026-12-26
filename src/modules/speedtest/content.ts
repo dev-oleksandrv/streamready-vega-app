@@ -37,7 +37,7 @@ export const testContent = {
     },
     interrupted: {
       title: "The test didn't finish.",
-      body: 'Something interrupted the measurement before a reliable result came in. Running it again usually works.',
+      body: 'Something interrupted the measurement before a reliable result came in.',
     },
   },
   result: {
@@ -72,7 +72,7 @@ export const testContent = {
   },
   quality: {
     eyebrow: 'Quality levels',
-    headline: 'How much speed you have to spare.',
+    headline: 'Your speed at each quality level.',
     yourSpeed: 'Your download speed',
     typical:
       'These are typical speeds for smooth streaming. Some apps need a little more or less.',
@@ -81,6 +81,8 @@ export const testContent = {
     back: 'Back to result',
   },
   dailyLimit: `You've run ${DAILY_TEST_LIMIT} tests today, the daily limit. You can test again after midnight.`,
+  /** Follows errors.interrupted.body while another run is possible today. */
+  rerun: 'Running it again usually works.',
   retry: 'Try again',
   home: 'Back to home',
   waiting: 'Waiting for connection…',

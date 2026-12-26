@@ -1,4 +1,4 @@
-import {formatMbps} from '~/shared/lib/format';
+import {formatMbpsPlain} from '~/shared/lib/format';
 
 import type {LagGrade, Outcome, StreamCheckId} from './domain/evaluate';
 import type {JitterLevel} from './domain/jitter';
@@ -69,7 +69,7 @@ const margin = (mbps: number): string => {
   if (mbps === 0) {
     return 'Just enough';
   }
-  const amount = `${formatMbps(Math.abs(mbps) * 1e6)} Mbps`;
+  const amount = `${formatMbpsPlain(Math.abs(mbps) * 1e6)} Mbps`;
   return mbps > 0 ? `${amount} to spare` : `${amount} short`;
 };
 

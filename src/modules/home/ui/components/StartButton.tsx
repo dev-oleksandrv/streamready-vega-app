@@ -1,5 +1,5 @@
-import React, {useCallback, useState} from 'react';
-import {Pressable, StyleSheet} from 'react-native';
+import React, {useCallback, useState, type Ref} from 'react';
+import {Pressable, StyleSheet, type View} from 'react-native';
 
 import type {StartCheck} from '~/modules/speedtest';
 import {formatCountdown} from '~/shared/lib/format';
@@ -14,6 +14,9 @@ export interface StartButtonProps {
   cooldownSeconds: number;
   /** Called only when start.ok. */
   onStart: () => void;
+  hasTVPreferredFocus?: boolean;
+  onFocusChange?: (focused: boolean) => void;
+  ref?: Ref<View>;
 }
 
 const copy = homeContent.start;
@@ -38,6 +41,9 @@ export const StartButton = ({
   start,
   cooldownSeconds,
   onStart,
+  hasTVPreferredFocus = true,
+  onFocusChange,
+  ref,
 }: StartButtonProps) => {
   const [focused, setFocused] = useState(false);
   const ready = start.ok;
@@ -47,22 +53,32 @@ export const StartButton = ({
   const hint = hintFor(start);
   const countdown = formatCountdown(cooldownSeconds);
 
-  // Blocked presses do nothing and focus stays (disabled stays focusable).
+  // Blocked presses do nothing and focus stays (disabled stays focusable,
+  // except at the daily limit: that lasts until midnight).
   const handlePress = useCallback(() => {
     if (ready) {
       onStart();
     }
   }, [ready, onStart]);
 
+  const changeFocus = (next: boolean) => {
+    setFocused(next);
+    onFocusChange?.(next);
+  };
+
   return (
     <Pressable
+      ref={ref}
+      // Vega focuses a view when either one is true.
+      focusable={!dailyLimit}
+      accessible={!dailyLimit}
       accessibilityRole="button"
       accessibilityLabel={copy.label}
       accessibilityHint={cooldown ? `${hint} ${countdown}` : hint}
       accessibilityState={{disabled: !ready}}
-      hasTVPreferredFocus
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      hasTVPreferredFocus={hasTVPreferredFocus}
+      onFocus={() => changeFocus(true)}
+      onBlur={() => changeFocus(false)}
       onPress={handlePress}
       style={[
         styles.circle,

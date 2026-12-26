@@ -60,7 +60,7 @@ describe('StartButton', () => {
     expect(screen.getByText('Tomorrow')).toBeTruthy();
     expect(screen.getByText('Daily limit: 20 tests')).toBeTruthy();
     expect(screen.queryByText('0:27')).toBeNull();
-    press();
+    fireEvent.press(screen.getByText('Tomorrow'));
     expect(onStart).not.toHaveBeenCalled();
   });
 
