@@ -59,8 +59,6 @@ id = "/com.amazon.kepler.kepler_media_controls_1@IKeplerMediaControls_0"
 [[needs.module]]
 id = "/com.amazon.kepler.keplermediadescriptor_1@IKeplermediadescriptor_1"
 
-
-
 [wants]
 # NetInfo (keplerscript-netmgr-lib). The net-info privilege is declared, never requested:
 # without it only SSID/BSSID are masked. See ADR 0007.
