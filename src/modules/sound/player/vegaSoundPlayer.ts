@@ -16,14 +16,17 @@ export type MediaPlayerLike = Pick<
 
 /** Longer than any sound with its loading: a lost `ended` must not leave a player open. */
 export const MAX_OPEN_MS = 3_000;
-/** close() blocks the JS thread for at most this long. */
-const CLOSE_TIMEOUT_MS = 100;
+/**
+ * close() blocks the JS thread for at most this long. Usually it takes tens of
+ * milliseconds; giving up earlier could leave the player open in a measurement.
+ */
+const CLOSE_TIMEOUT_MS = 1_000;
 
 const log = createLogger('sound');
 
 /**
- * Loaded on the first sound, not at launch: a device whose media library fails
- * to load then only loses the sounds.
+ * `require` on demand, not an import: a device whose media library fails to
+ * load then only loses the sounds.
  */
 function loadMediaLibrary(): MediaLibrary {
   const {
@@ -70,7 +73,10 @@ export function createVegaSoundPlayer(
     }
   };
 
-  const play = (name: SoundName) => {
+  const open = (
+    name: SoundName,
+    onReady: (player: MediaPlayerLike) => Promise<void> | undefined,
+  ) => {
     close();
     try {
       library ??= load();
@@ -82,13 +88,16 @@ export function createVegaSoundPlayer(
         }
       };
       const fail = (error: unknown) => {
-        log.warn('playback failed', name, error);
-        end();
+        // Closing early also rejects initialize(); that is not a failure.
+        if (isCurrent()) {
+          log.warn('playback failed', name, error);
+          close();
+        }
       };
       current = {player, timer: setTimeout(end, MAX_OPEN_MS)};
       player.addEventListener('canplay', () => {
         if (isCurrent()) {
-          player.play().catch(fail);
+          onReady(player)?.catch(fail);
         }
       });
       player.addEventListener('ended', end);
@@ -107,5 +116,16 @@ export function createVegaSoundPlayer(
     }
   };
 
-  return {play, close};
+  return {
+    prepare: () => {
+      if (!library) {
+        open('start', () => {
+          close();
+          return undefined;
+        });
+      }
+    },
+    play: (name) => open(name, (player) => player.play()),
+    close,
+  };
 }

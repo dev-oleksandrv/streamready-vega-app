@@ -9,6 +9,11 @@ export function whileSoundIsOn(
   sound: SoundStore,
 ): SoundPlayer {
   return {
+    prepare: () => {
+      if (sound.getState().enabled) {
+        player.prepare();
+      }
+    },
     play: (name) => {
       if (sound.getState().enabled) {
         player.play(name);
@@ -70,6 +75,9 @@ export function connectSoundCues({
   sound,
   player,
 }: SoundCueDeps): () => void {
+  // After launch or after the switch is flipped, never in a press: loading the
+  // media library takes the JS thread for over 100 ms.
+  let warmUp = setTimeout(() => player.prepare(), 0);
   const unsubscribe = [
     session.subscribe(({status}, prev) => {
       if (status === prev.status) {
@@ -84,7 +92,10 @@ export function connectSoundCues({
       }
     }),
     sound.subscribe(({enabled}) => {
-      if (!enabled) {
+      clearTimeout(warmUp);
+      if (enabled) {
+        warmUp = setTimeout(() => player.prepare(), 0);
+      } else {
         player.close();
       }
     }),
@@ -96,6 +107,7 @@ export function connectSoundCues({
     }
   });
   return () => {
+    clearTimeout(warmUp);
     unsubscribe.forEach((off) => off());
     appState.remove();
     player.close();

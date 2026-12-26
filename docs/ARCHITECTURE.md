@@ -10,6 +10,7 @@ StreamReady is an open-source Fire TV app for Vega OS. It answers the question "
 - Connection insights (public IP, country, city, ISP) and device information.
 - A local history of the 50 latest results (ADR 0012).
 - Up to 20 tests per device and day (ADR 0016).
+- Three short sounds around a test, with a switch (ADR 0017).
 - English only.
 
 **Out of scope (v1):** ads, Pro, IAP and the Tips screen, stability test, QR sharing, commercial measurement backends, localization.
@@ -27,7 +28,7 @@ src/
     App.tsx
     navigation/            # RootNavigator, routes.ts (typed params), consent gate
     layout/                # AppHeader (composes insights + network status)
-    providers/             # dependency injection: engine, geo provider, storage, history recorder
+    providers/             # dependency injection: engine, geo provider, storage, history recorder, sound cues
     config/                # public endpoints, cooldown, timeouts
     selectors.ts           # cross-module selectors, e.g. selectVisibleInsights
   modules/
@@ -43,12 +44,14 @@ src/
     insights/              # GeoIpProvider + providers, device adapters (incl. VPN state), insightsStore, DeviceScreen, VpnBadge
     home/                  # HomeScreen
     history/               # HistoryEntry (domain), historyStore (persisted), HistoryScreen
+    sound/                 # SoundPlayer (domain), soundStore (persisted), Vega player
   shared/
     ui/                    # tokens, scale(), Text, FocusButton, FocusCard, FocusSwitch, Dialog, ScreenLayout, useDpadScroll, icons (SVG, ADR 0009)
     lib/                   # http (timeout + AbortSignal), format, logger, storage adapter (MMKV, ADR 0008)
 test/                      # mirrors src/ 1:1
   support/                 # FakeNdt7Native, fixtures, renderWithProviders, store reset helpers
 assets/fonts/              # Geist, Geist Mono + OFL license (Vega loads fonts from the app root)
+assets/sounds/             # start, done, error (FLAC), written by scripts/sounds.mjs
 assets/image/app_icon.png  # manifest icon: 512x512 PNG (a larger icon hides the app from Your Apps)
 assets/raw/SplashScreenImages.zip  # native splash: _loop/loop00000.png (1920x1080) + desc.txt
 store-assets/              # Appstore listing images, uploaded in the Developer Console; not bundled
@@ -77,6 +80,7 @@ Zustand, one store per module, plus the daily test counter in `speedtest` (ADR 0
 | `insights/insightsStore` | `connection?`, `device?`, `network: {online, transport: 'wifi' \| 'ethernet' \| 'other' \| 'none', band?}`, `status: 'idle' \| 'loading' \| 'ready' \| 'error'`, `vpn: 'unknown' \| 'off' \| 'on'` | no |
 | `speedtest/sessionStore` | `status: 'idle' \| 'running' \| 'done' \| 'failed'`, `phase?`, `server?`, `liveBps?`, `idleMs?`, `loadedMs?`, `progress` (Ping/Download/Upload, 0–1), `bars` (≤ 120), `peakBps`, `result?`, `error?` (UI variant), `cooldownUntil?` | no |
 | `speedtest/dailyTestsStore` | `day` (local date), `count` | yes, in MMKV (ADR 0016) |
+| `sound/soundStore` | `enabled` | yes, in MMKV (ADR 0017) |
 
 Stores never import other modules' stores. Anything derived from several stores goes in `app/selectors.ts`.
 
@@ -414,7 +418,24 @@ ADR 0012. `app/providers/historyRecorder.ts` watches the session store and recor
 - Home's History card shows "Off", "No results yet" or "N saved results". The Result actions are Test again, Quality levels, Why it lags and History, in that order; there is no Back button (the Back key goes Home).
 - Withdrawing consent doesn't hide or delete the history.
 
-## 12. Decisions
+## 12. Sounds
+
+ADR 0017. `app/providers/soundCues.ts` connects the session to `SoundPlayer`; the engine and the session store know nothing about sound.
+
+| Moment | What happens |
+|---|---|
+| After launch, or when Sound is turned on | One player opens and closes without a sound, so that `start` isn't late |
+| A run is under way (Start, Test again, Try again) | `start` plays |
+| Before the first connection to a test server | The player closes, even mid-sound |
+| Download and upload | No player, no file loading |
+| The run ends with a result, or fails | `done` or `error` plays from a new player |
+| The user stops the test, turns Sound off, or the app goes to the background | The player closes |
+
+- A blocked press, moving the focus and opening an old result are silent.
+- The `Sound` switch is on Home, under the cards, on by default. Down from the cards reaches it, Up goes back.
+- `pnpm run sounds` writes `assets/sounds/`; `node scripts/sounds.mjs --check` compares the files and their loudness.
+
+## 13. Decisions
 
 - [0001 Modular domain architecture](adr/0001-modular-domain-architecture.md)
 - [0002 ndt7 as the first speed test engine](adr/0002-ndt7-first-speed-test-engine.md) (superseded by 0006)
@@ -431,3 +452,4 @@ ADR 0012. `app/providers/historyRecorder.ts` watches the session store and recor
 - [0014 Streaming figures per service](adr/0014-service-streaming-figures.md) (superseded by 0015)
 - [0015 Generic quality levels instead of service names](adr/0015-generic-quality-levels.md)
 - [0016 Daily test limit](adr/0016-daily-test-limit.md)
+- [0017 Sounds around a speed test](adr/0017-sounds-around-a-test.md)

@@ -30,14 +30,15 @@ async function setup({enabled = true}: {enabled?: boolean} = {}) {
   const log: string[] = [];
   const fake = createFakeEngine();
   const sound = await createTestSoundStore(enabled);
-  const player = whileSoundIsOn(createFakeSoundPlayer(log).player, sound);
+  const {player: inner, prepared} = createFakeSoundPlayer(log);
+  const player = whileSoundIsOn(inner, sound);
   const engine = (): SpeedTestEngine => {
-    const inner = fake.createEngine();
+    const real = fake.createEngine();
     return {
-      id: inner.id,
+      id: real.id,
       run: (opts) => {
         log.push('run');
-        return inner.run(opts);
+        return real.run(opts);
       },
     };
   };
@@ -45,7 +46,7 @@ async function setup({enabled = true}: {enabled?: boolean} = {}) {
     createEngine: () => withStartSound(engine(), player),
   });
   const disconnect = connectSoundCues({session, sound, player});
-  return {session, sound, fake, log, disconnect};
+  return {session, sound, fake, log, prepared, disconnect};
 }
 
 describe('sound cues', () => {
@@ -80,6 +81,20 @@ describe('sound cues', () => {
     fake.last().resolve();
     await settle();
     expect(log).toEqual(['run', 'start', 'close', 'done']);
+  });
+
+  it('prepares the player after launch, or once Sound is turned on', async () => {
+    const on = await setup();
+    expect(on.prepared).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(0);
+    expect(on.prepared).toHaveBeenCalledTimes(1);
+
+    const off = await setup({enabled: false});
+    jest.advanceTimersByTime(0);
+    expect(off.prepared).not.toHaveBeenCalled();
+    off.sound.getState().setEnabled(true);
+    jest.advanceTimersByTime(0);
+    expect(off.prepared).toHaveBeenCalledTimes(1);
   });
 
   it('plays error when the test fails, and start again on a retry', async () => {

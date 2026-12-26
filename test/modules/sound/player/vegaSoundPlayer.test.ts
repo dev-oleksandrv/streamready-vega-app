@@ -55,9 +55,30 @@ describe('createVegaSoundPlayer', () => {
     jest.restoreAllMocks();
   });
 
-  it('loads nothing before the first sound', () => {
-    const {load} = setup();
+  it('prepare() opens and closes one player without a sound, once', async () => {
+    const {sounds, load, players} = setup();
     expect(load).not.toHaveBeenCalled();
+    sounds.prepare();
+    await settle();
+    expect(players[0].closed).toBe(false);
+    players[0].emit('canplay');
+    expect(players[0].closed).toBe(true);
+    expect(players[0].play).not.toHaveBeenCalled();
+
+    sounds.prepare();
+    expect(players).toHaveLength(1);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('a sound does not wait for prepare() to finish', async () => {
+    const {sounds, load, players} = setup();
+    sounds.prepare();
+    sounds.play('start');
+    expect(players[0].closed).toBe(true);
+    await settle();
+    players[1].emit('canplay');
+    expect(players[1].play).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledTimes(1);
   });
 
   test.each(['start', 'done', 'error'] as const)(
@@ -145,6 +166,7 @@ describe('createVegaSoundPlayer', () => {
       throw new Error('missing');
     });
     expect(() => {
+      sounds.prepare();
       sounds.play('start');
       sounds.close();
     }).not.toThrow();

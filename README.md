@@ -41,7 +41,7 @@ See the [Vega documentation](https://developer.amazon.com/docs/vega/latest/) for
 
 ```
 src/app/       composition root: navigation, providers (DI), header, cross-module selectors
-src/modules/   privacy · speedtest (engines/ndt7) · verdict · insights · home
+src/modules/   privacy · speedtest (engines/ndt7) · verdict · insights · home · history · sound
 src/shared/    ui (tokens, focus primitives), lib (http, format, logger, storage)
 test/          mirrors src/ 1:1; test/support/ holds fakes and fixtures
 ```
@@ -55,6 +55,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Security
 
 See [SECURITY.md](SECURITY.md).
+
+## Sounds
+
+The sounds are our own work. `scripts/sounds.mjs` computes them from formulas, without recordings or libraries, and always writes the same bytes (`pnpm run sounds`).
+
+| File in `assets/sounds/` | Heard when | How it is made | License |
+|---|---|---|---|
+| `start.flac` | A test begins | Two rising sine notes, D5 and A5, 0.3 s | Apache-2.0 |
+| `done.flac` | The result is ready | Three sine notes, D5, A5 and D6, 0.68 s | Apache-2.0 |
+| `error.flac` | The test failed | Two falling sine notes, A4 and F4, 0.38 s | Apache-2.0 |
 
 ## License
 

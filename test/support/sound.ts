@@ -19,9 +19,11 @@ export async function createTestSoundStore(enabled = true) {
   return store;
 }
 
-/** Writes every call to `log`: a sound's name, or 'close'. */
+/** Writes every sound's name and every 'close' to `log`. */
 export function createFakeSoundPlayer(log: string[] = []) {
+  const prepared = jest.fn();
   const player: SoundPlayer = {
+    prepare: prepared,
     play: jest.fn((name: SoundName) => {
       log.push(name);
     }),
@@ -29,5 +31,5 @@ export function createFakeSoundPlayer(log: string[] = []) {
       log.push('close');
     }),
   };
-  return {player, log};
+  return {player, log, prepared};
 }

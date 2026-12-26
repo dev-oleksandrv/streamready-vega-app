@@ -41,3 +41,4 @@ An ADR records one significant decision: the context, what was decided, and what
 - [0014 Streaming figures per service](0014-service-streaming-figures.md) (superseded by 0015)
 - [0015 Generic quality levels instead of service names](0015-generic-quality-levels.md)
 - [0016 Daily test limit](0016-daily-test-limit.md)
+- [0017 Sounds around a speed test](0017-sounds-around-a-test.md)

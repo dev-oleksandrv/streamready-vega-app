@@ -37,7 +37,7 @@ export const POLICY_SECTIONS: readonly PolicySectionContent[] = [
   {
     n: '06',
     title: 'What stays on your TV',
-    body: '• Your consent choice, saved so you are not asked again.\n• Device model, OS version and Wi‑Fi band, read to show on the Device screen. The app does not put them in its requests, but the Fire TV system may add basic device details to standard request headers. The app does not read your network name.\n• Whether a VPN is connected, read from the Fire TV system to show a VPN badge and to measure latency on your TV instead. It is never sent anywhere.\n• Your test history, while it is on: for each of your last 50 tests, the date and time, the results (download, upload, ping, ping under load and grade), whether a VPN was on, and the public IP address and country the app showed at the time. It is saved on your TV, so it survives a restart, and it is never sent anywhere. History is on by default. Turn it off or clear it under Home → History.\n• The date of your last speed test and how many you ran that day, saved to keep to the daily limit of 20 tests, even while history is off. It is never sent anywhere.\n• The latest result and connection details, kept in memory and cleared when you close the app.\nI run no servers, so I never receive your data.',
+    body: '• Your consent choice, saved so you are not asked again.\n• Device model, OS version and Wi‑Fi band, read to show on the Device screen. The app does not put them in its requests, but the Fire TV system may add basic device details to standard request headers. The app does not read your network name.\n• Whether a VPN is connected, read from the Fire TV system to show a VPN badge and to measure latency on your TV instead. It is never sent anywhere.\n• Your test history, while it is on: for each of your last 50 tests, the date and time, the results (download, upload, ping, ping under load and grade), whether a VPN was on, and the public IP address and country the app showed at the time. It is saved on your TV, so it survives a restart, and it is never sent anywhere. History is on by default. Turn it off or clear it under Home → History.\n• The date of your last speed test and how many you ran that day, saved to keep to the daily limit of 20 tests, even while history is off. It is never sent anywhere.\n• Your sound setting (on or off), saved so the app remembers it.\n• The latest result and connection details, kept in memory and cleared when you close the app.\nI run no servers, so I never receive your data.',
   },
   {
     n: '07',
@@ -62,7 +62,7 @@ export const POLICY_SECTIONS: readonly PolicySectionContent[] = [
   {
     n: '11',
     title: 'Changes',
-    body: 'If what the app does with data changes, I will update this policy in the app. Every version is public in the source code.\nLast updated: 25 December 2026.',
+    body: 'If what the app does with data changes, I will update this policy in the app. Every version is public in the source code.\nLast updated: 26 December 2026.',
   },
 ];
 

@@ -2,7 +2,7 @@
 
 This is the same policy the app shows on its Privacy Policy screen. Its history is in this file's git log.
 
-Last updated: 25 December 2026.
+Last updated: 26 December 2026.
 
 ## 01. In short
 
@@ -50,6 +50,7 @@ IPinfo Inc. (USA) and GeoJS handle requests under their own policies: ipinfo.io/
 - Whether a VPN is connected, read from the Fire TV system to show a VPN badge and to measure latency on your TV instead. It is never sent anywhere.
 - Your test history, while it is on: for each of your last 50 tests, the date and time, the results (download, upload, ping, ping under load and grade), whether a VPN was on, and the public IP address and country the app showed at the time. It is saved on your TV, so it survives a restart, and it is never sent anywhere. History is on by default. Turn it off or clear it under Home → History.
 - The date of your last speed test and how many you ran that day, saved to keep to the daily limit of 20 tests, even while history is off. It is never sent anywhere.
+- Your sound setting (on or off), saved so the app remembers it.
 - The latest result and connection details, kept in memory and cleared when you close the app.
 
 I run no servers, so I never receive your data.
@@ -82,4 +83,4 @@ StreamReady is not directed at children under 16, and I don't knowingly process 
 
 If what the app does with data changes, I will update this policy in the app. Every version is public in the source code.
 
-Last updated: 25 December 2026.
+Last updated: 26 December 2026.
