@@ -66,7 +66,7 @@ const measure = (fake: ReturnType<typeof createFakeEngine>) =>
 
 describe('useStartSound', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    jest.useFakeTimers({doNotFake: ['nextTick', 'setImmediate']});
   });
   afterEach(() => {
     jest.useRealTimers();
