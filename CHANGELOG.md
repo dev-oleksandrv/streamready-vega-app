@@ -2,6 +2,12 @@
 
 User-facing changes in each store release. Entries come from the changesets merged since the previous release (see [CONTRIBUTING.md](CONTRIBUTING.md#changesets)).
 
+## 1.6.0
+
+### Minor Changes
+
+- 1e65c38: In the US, a finished test can now show a line about a monthly report on when your internet slows down, with a made-up example. StreamReady counts anonymously how many people see and like it; turn that off with Anonymous usage counts on the home screen. The Privacy Policy explains what is counted.
+
 ## 1.5.0
 
 ### Minor Changes
