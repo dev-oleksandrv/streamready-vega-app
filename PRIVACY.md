@@ -2,7 +2,7 @@
 
 This is the same policy the app shows on its Privacy Policy screen. Its history is in this file's git log.
 
-Last updated: [release date].
+Last updated: 29 December 2026.
 
 ## 01. In short
 
@@ -104,4 +104,4 @@ StreamReady is not directed at children under 16, and I don't knowingly process 
 
 If what the app does with data changes, I will update this policy in the app. Every version is public in the source code.
 
-Last updated: [release date].
+Last updated: 29 December 2026.

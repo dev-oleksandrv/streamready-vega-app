@@ -8,8 +8,8 @@ export interface PolicySectionContent {
 // GeoJS (insights), the system VPN state (insights, on-device only), MMKV
 // consent (privacy), the MMKV test history (history), the MMKV count of
 // today's tests (speedtest), and the answer and usage counts (report). Update
-// it and PRIVACY.md with any change to those. A release needs a real date in
-// place of [release date]: scripts/release.sh stops on it.
+// it and PRIVACY.md with any change to those. A release needs a real "Last
+// updated" date in both: scripts/release.sh stops on a placeholder.
 export const POLICY_SECTIONS: readonly PolicySectionContent[] = [
   {
     n: '01',
@@ -69,7 +69,7 @@ export const POLICY_SECTIONS: readonly PolicySectionContent[] = [
   {
     n: '12',
     title: 'Changes',
-    body: 'If what the app does with data changes, I will update this policy in the app. Every version is public in the source code.\nLast updated: [release date].',
+    body: 'If what the app does with data changes, I will update this policy in the app. Every version is public in the source code.\nLast updated: 29 December 2026.',
   },
 ];
 
