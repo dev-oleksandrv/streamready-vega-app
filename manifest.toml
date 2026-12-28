@@ -7,13 +7,11 @@ id = "dev.voronkov.speedtest"
 icon = "@image/app_icon.png"
 
 [os.version]
+# The build adds the matching /com.amazon.vega.os modules itself.
 min = "1.2"
-target = "1.2"
+target = "2.0"
 
 [needs]
-[[needs.module]]
-id = "/com.amazon.vega.os@IVega_1_2"
-
 [[needs.module]]
 id = "/com.amazon.kepler.keplerscript_4@IKeplerScript_0"
 

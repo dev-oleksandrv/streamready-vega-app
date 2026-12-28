@@ -25,7 +25,7 @@ The full policy, the same text the app shows, is in [PRIVACY.md](PRIVACY.md).
 
 ## Requirements
 
-- [Vega SDK](https://developer.amazon.com/docs/vega/latest/)
+- [Vega SDK](https://developer.amazon.com/docs/vega/latest/) 2.0.13986. The build picks it by itself, whichever SDK is active
 - Node.js ≥ 22
 - pnpm 12
 

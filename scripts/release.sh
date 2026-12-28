@@ -91,7 +91,7 @@ echo "==> Releasing $VERSION (build $BUILD)"
 pnpm run check
 
 echo "==> Building Release $VERSION (build $BUILD)"
-pnpm exec react-native build-vega --build-type Release --build-version "$VERSION" --build-number "$BUILD"
+scripts/with-sdk.sh pnpm exec react-native build-vega --build-type Release --build-version "$VERSION" --build-number "$BUILD"
 
 VPKGS=(build/*-release/*.vpkg)
 [ -e "${VPKGS[0]}" ] || die "no Release VPKG found under build/"

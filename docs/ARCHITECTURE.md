@@ -478,3 +478,4 @@ ADR 0018. `useResultLine` (`app/hooks/`) decides what Result shows at the bottom
 - [0016 Daily test limit](adr/0016-daily-test-limit.md)
 - [0017 Sounds around a speed test](adr/0017-sounds-around-a-test.md)
 - [0018 Report line and anonymous usage counts](adr/0018-report-line-and-usage-counts.md)
+- [0019 Built with Vega SDK 2.0 for Vega OS 2.0](adr/0019-vega-os-2-target.md)
