@@ -18,6 +18,7 @@ pnpm run typecheck     # tsc --noEmit
 pnpm run format        # prettier
 pnpm run build:debug   # Vega debug build
 pnpm run build:release # Vega release build (build number 0: not uploadable)
+pnpm run build:test    # release build for our own checks: US time zone, usage counts marked as a test (never for the store)
 pnpm changeset         # add a changeset (bump + user-facing summary) for the next release
 pnpm run release       # build + verify + tag the version main is at, print store notes (--rebuild: new build number, same version)
 ```
@@ -52,7 +53,7 @@ The maintainer drives the process. Propose, then wait for a decision.
 
 ```
 src/app/       composition root: navigation, providers (DI), header, cross-module selectors
-src/modules/   privacy · speedtest (engines/ndt7) · verdict · insights · home · history · sound
+src/modules/   privacy · speedtest (engines/ndt7) · verdict · insights · home · history · sound · report
 src/shared/    ui (tokens, focus primitives), lib (http, format, logger, storage)
 test/          mirrors src/ 1:1; test/support/ holds fakes and fixtures
 ```

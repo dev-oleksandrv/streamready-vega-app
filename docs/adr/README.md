@@ -42,3 +42,4 @@ An ADR records one significant decision: the context, what was decided, and what
 - [0015 Generic quality levels instead of service names](0015-generic-quality-levels.md)
 - [0016 Daily test limit](0016-daily-test-limit.md)
 - [0017 Sounds around a speed test](0017-sounds-around-a-test.md)
+- [0018 Report line and anonymous usage counts](0018-report-line-and-usage-counts.md)
