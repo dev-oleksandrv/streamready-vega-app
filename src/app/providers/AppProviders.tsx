@@ -21,6 +21,13 @@ import {
   type ConsentStore,
 } from '~/modules/privacy';
 import {
+  createReportStore,
+  hydrateReportStore,
+  ReportProvider,
+  type ReportStore,
+  type UsageCounts,
+} from '~/modules/report';
+import {
   createSoundStore,
   createVegaSoundPlayer,
   hydrateSoundStore,
@@ -48,6 +55,7 @@ import {
   withSilentMeasurement,
 } from './soundCues';
 import {createSpeedTestEngine} from './speedTestEngine';
+import {connectUsageCounts, createAppUsageCounts} from './usageCounts';
 
 export interface AppProvidersProps {
   children: ReactNode;
@@ -63,6 +71,9 @@ export interface AppProvidersProps {
   /** Expected hydrated, like historyStore. */
   soundStore?: SoundStore;
   soundPlayer?: SoundPlayer;
+  /** Expected hydrated, like historyStore. */
+  reportStore?: ReportStore;
+  usageCounts?: UsageCounts;
   /** Defaults to refreshing insights. */
   onConsentAccepted?: () => Promise<void>;
 }
@@ -77,9 +88,11 @@ export const AppProviders = ({
   dailyTestsStore,
   soundStore,
   soundPlayer,
+  reportStore,
+  usageCounts,
   onConsentAccepted,
 }: AppProvidersProps) => {
-  // One MMKV instance for every persisted store (ADR 0008, 0012, 0016, 0017).
+  // One MMKV instance for every persisted store (ADR 0008, 0012, 0016, 0017, 0018).
   const [storage] = useState(() => createMmkvStorage());
   const [consent] = useState(() => consentStore ?? createConsentStore(storage));
   const [history] = useState(() => {
@@ -108,6 +121,17 @@ export const AppProviders = ({
     hydrateSoundStore(store);
     return store;
   });
+  const [report] = useState(() => {
+    if (reportStore) {
+      return reportStore;
+    }
+    const store = createReportStore(storage);
+    hydrateReportStore(store);
+    return store;
+  });
+  const [counts] = useState(
+    () => usageCounts ?? createAppUsageCounts(report, storage),
+  );
   const [player] = useState(() =>
     whileSoundIsOn(soundPlayer ?? createVegaSoundPlayer(), sound),
   );
@@ -152,6 +176,10 @@ export const AppProviders = ({
     () => connectSoundCues({session, sound, player}),
     [session, sound, player],
   );
+  useEffect(
+    () => connectUsageCounts({counts, consent, session}),
+    [counts, consent, session],
+  );
 
   return (
     <ConsentProvider
@@ -162,7 +190,9 @@ export const AppProviders = ({
           <DailyTestsProvider store={dailyTests}>
             <HistoryProvider store={history}>
               <SoundProvider store={sound} player={player}>
-                {children}
+                <ReportProvider store={report} counts={counts}>
+                  {children}
+                </ReportProvider>
               </SoundProvider>
             </HistoryProvider>
           </DailyTestsProvider>

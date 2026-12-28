@@ -26,4 +26,10 @@ export const homeContent = {
     title: 'History',
   },
   sound: 'Sound',
+  usageCounts: {
+    label: 'Anonymous usage counts',
+    state: {on: 'On', off: 'Off'},
+    on: 'Tells us if people want\na monthly report, with\nno name or account.',
+    off: 'Sends us nothing.\nSpeed tests work\nthe same.',
+  },
 } as const;

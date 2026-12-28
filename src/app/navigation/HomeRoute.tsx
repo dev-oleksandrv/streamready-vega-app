@@ -1,11 +1,12 @@
 import {useIsFocused} from '@amazon-devices/react-navigation__native';
 import type {NativeStackScreenProps} from '@amazon-devices/react-navigation__native-stack';
-import React, {useCallback} from 'react';
+import React, {useCallback, useEffect} from 'react';
 
 import {historySummary, useHistory} from '~/modules/history';
 import {HomeScreen} from '~/modules/home';
 import {deviceProfile, deviceSubtitle, useInsights} from '~/modules/insights';
 import {useConsent} from '~/modules/privacy';
+import {useReport, useUsageCounts} from '~/modules/report';
 import {useSound} from '~/modules/sound';
 import {useSession} from '~/modules/speedtest';
 
@@ -16,7 +17,7 @@ import {
 } from '../hooks/useCooldownClock';
 import {useDailyLimit} from '../hooks/useDailyLimit';
 import {useStartSound} from '../hooks/useStartSound';
-import {selectStartCheck} from '../selectors';
+import {selectCountsSwitch, selectStartCheck} from '../selectors';
 import type {RootStackParamList} from './routes';
 
 export const HomeRoute = ({
@@ -30,6 +31,13 @@ export const HomeRoute = ({
   const historyCount = useHistory((s) => s.entries.length);
   const soundEnabled = useSound((s) => s.enabled);
   const setSoundEnabled = useSound((s) => s.setEnabled);
+  const counts = useUsageCounts();
+  const countsOn = useReport((s) => s.countsOn);
+  const usageCounts = selectCountsSwitch({
+    consent,
+    isUsTv: counts.isUsTv(),
+    countsOn,
+  });
   const focused = useIsFocused();
   // The stack keeps Home mounted under Device and the test; no ticking while hidden.
   const now = useCooldownClock(storedCooldown, focused);
@@ -43,6 +51,13 @@ export const HomeRoute = ({
     now,
   });
   const playStart = useStartSound(focused && startCheck.ok);
+
+  const switchShown = focused && usageCounts !== undefined;
+  useEffect(() => {
+    if (switchShown) {
+      counts.switchShown();
+    }
+  }, [counts, switchShown]);
 
   const start = useCallback(() => {
     playStart();
@@ -69,11 +84,13 @@ export const HomeRoute = ({
       deviceSubtitle={deviceSubtitle(network, deviceProfile(model))}
       historySubtitle={historySummary(historyEnabled, historyCount)}
       soundEnabled={soundEnabled}
+      usageCounts={usageCounts}
       onStart={start}
       onOpenDevice={openDevice}
       onOpenPrivacy={openPrivacy}
       onOpenHistory={openHistory}
       onSoundChange={setSoundEnabled}
+      onUsageCountsChange={counts.setOn}
     />
   );
 };

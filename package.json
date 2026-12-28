@@ -23,6 +23,7 @@
     "check": "npm-run-all lint typecheck test test:native",
     "build:release": "react-native build-vega --build-type Release",
     "build:debug": "react-native build-vega --build-type Debug",
+    "build:test": "STREAMREADY_TEST_BUILD=1 react-native build-vega --build-type Release",
     "build:app": "npm-run-all build:release",
     "build": "npm-run-all build:release",
     "release": "scripts/release.sh",

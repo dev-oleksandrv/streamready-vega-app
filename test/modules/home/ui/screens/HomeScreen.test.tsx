@@ -65,6 +65,28 @@ describe('HomeScreen', () => {
     expect(p.onSoundChange).toHaveBeenCalledWith(!soundEnabled);
   });
 
+  test.each([
+    [true, 'On', /Tells us if people want/],
+    [false, 'Off', /Sends us nothing/],
+  ])('Usage counts show %s and flip it', (usageCounts, state, note) => {
+    const onUsageCountsChange = jest.fn();
+    render(<HomeScreen {...props({usageCounts, onUsageCountsChange})} />);
+    expect(screen.getByText(state)).toBeTruthy();
+    expect(screen.getByText(note)).toBeTruthy();
+    fireEvent.press(
+      screen.getByRole('switch', {
+        name: 'Anonymous usage counts',
+        checked: usageCounts,
+      }),
+    );
+    expect(onUsageCountsChange).toHaveBeenCalledWith(!usageCounts);
+  });
+
+  it('has no usage counts switch where nothing is counted', () => {
+    render(<HomeScreen {...props()} />);
+    expect(screen.getAllByRole('switch')).toHaveLength(1);
+  });
+
   it('Start calls onStart when ready', () => {
     const p = props();
     render(<HomeScreen {...p} />);

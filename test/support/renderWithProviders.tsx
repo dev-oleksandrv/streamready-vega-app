@@ -15,8 +15,14 @@ import {
   type SoundPlayer,
   type SoundStore,
 } from '~/modules/sound';
+import {
+  createReportStore,
+  type ReportStore,
+  type UsageCounts,
+} from '~/modules/report';
 import {createMemoryStorage} from '~/shared/lib/storage';
 
+import {noUsageCounts} from './usageCounts';
 import {createTestInsightsStore, FakeNetworkMonitor} from './insights';
 import {createFakeSoundPlayer} from './sound';
 
@@ -35,6 +41,10 @@ export interface ProviderOptions {
   soundStore?: SoundStore;
   /** Defaults to a fake: never the real media library. */
   soundPlayer?: SoundPlayer;
+  /** Defaults to no answer and counts on, in memory. */
+  reportStore?: ReportStore;
+  /** Defaults to a TV outside the US: no line, no switch, nothing counted. */
+  usageCounts?: UsageCounts;
   onConsentAccepted?: () => Promise<void>;
 }
 
@@ -56,6 +66,8 @@ export function renderWithProviders(
       }
       soundStore={opts.soundStore ?? createSoundStore(createMemoryStorage())}
       soundPlayer={opts.soundPlayer ?? createFakeSoundPlayer().player}
+      reportStore={opts.reportStore ?? createReportStore(createMemoryStorage())}
+      usageCounts={opts.usageCounts ?? noUsageCounts}
       onConsentAccepted={opts.onConsentAccepted}>
       {ui}
     </AppProviders>,
