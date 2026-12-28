@@ -12,6 +12,7 @@ import {
   useCooldownClock,
 } from '../hooks/useCooldownClock';
 import {useDailyLimit} from '../hooks/useDailyLimit';
+import {useResultLine} from '../hooks/useResultLine';
 import {useStartSound} from '../hooks/useStartSound';
 import {selectStartCheck, useResultVerdict} from '../selectors';
 import type {RootStackParamList} from './routes';
@@ -62,6 +63,11 @@ export const ResultRoute = ({
     () => navigation.navigate('History'),
     [navigation],
   );
+  const openExample = useCallback(
+    () => navigation.navigate('ReportExample'),
+    [navigation],
+  );
+  const line = useResultLine(focused && !missing, openExample);
 
   if (!result || !view) {
     return null;
@@ -69,6 +75,7 @@ export const ResultRoute = ({
   return (
     <ResultScreen
       active={focused}
+      line={line}
       result={result}
       verdict={view.verdict}
       deviceLimitMbps={view.deviceLimitMbps}

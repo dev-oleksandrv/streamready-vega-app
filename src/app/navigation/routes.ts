@@ -9,4 +9,6 @@ export type RootStackParamList = {
   Latency: undefined;
   Quality: undefined;
   History: undefined;
+  ReportExample: undefined;
+  ReportThanks: undefined;
 };

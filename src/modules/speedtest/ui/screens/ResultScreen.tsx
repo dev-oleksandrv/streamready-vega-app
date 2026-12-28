@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useRef} from 'react';
 import {StyleSheet, View} from 'react-native';
 
 import {verdictContent, type Verdict} from '~/modules/verdict';
@@ -6,6 +6,7 @@ import {formatMbps, formatMs} from '~/shared/lib/format';
 import {
   colors,
   FocusButton,
+  requestFocus,
   scale,
   ScreenLayout,
   Text,
@@ -16,10 +17,12 @@ import {testContent} from '../../content';
 import type {StartCheck} from '../../domain/canStartTest';
 import type {SpeedTestResult} from '../../domain/engine';
 import {DownloadCard} from '../components/DownloadCard';
+import {ResultLine, type ResultLineContent} from '../components/ResultLine';
 import {StatTile} from '../components/StatTile';
 import {StreamCheck} from '../components/StreamCheck';
 import {resultEyebrow} from '../resultText';
 import {toneColor} from '../toneColor';
+import {useLineFocus} from '../useLineFocus';
 
 const copy = testContent.result;
 
@@ -35,6 +38,8 @@ export interface ResultScreenProps {
   cooldownSeconds: number;
   /** False while another screen covers this one. */
   active?: boolean;
+  /** One line under the numbers; the app decides whether and which. */
+  line?: ResultLineContent;
   onTestAgain: () => void;
   onOpenQuality: () => void;
   onOpenLatency: () => void;
@@ -49,6 +54,7 @@ export const ResultScreen = ({
   startCheck,
   cooldownSeconds,
   active = true,
+  line,
   onTestAgain,
   onOpenQuality,
   onOpenLatency,
@@ -64,6 +70,15 @@ export const ResultScreen = ({
 
   const dailyLimit = !startCheck.ok && startCheck.reason === 'dailyLimit';
   const focus = useBlockedFocus({blocked: dailyLimit, active});
+  const lagsRef = useRef<View>(null);
+  const historyRef = useRef<View>(null);
+  const lineFocus = useLineFocus({
+    open: line?.actions !== undefined,
+    active,
+    focusMain: () =>
+      requestFocus((dailyLimit ? focus.fallbackRef : focus.mainRef).current),
+  });
+  const toLine = {down: lineFocus.first};
   let testAgainLabel: string = copy.testAgain;
   if (dailyLimit) {
     testAgainLabel = copy.testAgainTomorrow;
@@ -112,7 +127,13 @@ export const ResultScreen = ({
             disabled={!startCheck.ok}
             focusable={!dailyLimit}
             onPress={onTestAgain}
-            onFocusChange={focus.onMainFocusChange}
+            onFocusChange={(focused) => {
+              focus.onMainFocusChange(focused);
+              if (focused) {
+                lineFocus.setFrom(focus.mainRef.current);
+              }
+            }}
+            nextFocus={toLine}
             hasTVPreferredFocus={focus.preferMain}
           />
           <FocusButton
@@ -120,10 +141,38 @@ export const ResultScreen = ({
             label={copy.quality}
             compact
             onPress={onOpenQuality}
+            onFocusChange={(focused) => {
+              if (focused) {
+                lineFocus.setFrom(focus.fallbackRef.current);
+              }
+            }}
+            nextFocus={toLine}
             hasTVPreferredFocus={focus.preferFallback}
           />
-          <FocusButton label={copy.whyItLags} compact onPress={onOpenLatency} />
-          <FocusButton label={copy.history} compact onPress={onOpenHistory} />
+          <FocusButton
+            ref={lagsRef}
+            label={copy.whyItLags}
+            compact
+            onPress={onOpenLatency}
+            onFocusChange={(focused) => {
+              if (focused) {
+                lineFocus.setFrom(lagsRef.current);
+              }
+            }}
+            nextFocus={toLine}
+          />
+          <FocusButton
+            ref={historyRef}
+            label={copy.history}
+            compact
+            onPress={onOpenHistory}
+            onFocusChange={(focused) => {
+              if (focused) {
+                lineFocus.setFrom(historyRef.current);
+              }
+            }}
+            nextFocus={{...toLine, right: lineFocus.first}}
+          />
         </View>
       </View>
       <View style={styles.right}>
@@ -156,6 +205,16 @@ export const ResultScreen = ({
           <Text style={styles.limit}>{testContent.dailyLimit}</Text>
         ) : null}
       </View>
+      {line ? (
+        <ResultLine
+          content={line}
+          separated={dailyLimit}
+          firstRef={lineFocus.setFirst}
+          up={lineFocus.from}
+          left={historyRef.current}
+          onFocus={lineFocus.onLineFocus}
+        />
+      ) : null}
     </ScreenLayout>
   );
 };

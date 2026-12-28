@@ -4,6 +4,10 @@ import type {View} from 'react-native';
 /** Vega adds requestTVFocus to every view; the upstream typings lack it. */
 type TvView = View & {requestTVFocus: () => void};
 
+export function requestFocus(view: View | null): void {
+  (view as TvView | null)?.requestTVFocus();
+}
+
 export interface BlockedFocusOptions {
   /** The main button can't take focus now. */
   blocked: boolean;
@@ -58,7 +62,7 @@ export function useBlockedFocus({
       focusLost.current = false;
       // Unblocked again while covered: the main button can take it back.
       const target = blocked ? fallbackRef : mainRef;
-      (target.current as TvView | null)?.requestTVFocus();
+      requestFocus(target.current);
     }
   }, [blocked, active]);
 
