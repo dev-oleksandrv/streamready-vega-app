@@ -9,6 +9,8 @@ export const colors = {
   border: '#22252A',
   borderStrong: '#2A2E34',
   track: '#1F2227',
+  /** Hour lines over the example report: text at 10%. */
+  gridLine: 'rgba(242,242,238,0.1)',
   /** Upload bars in the test chart. */
   chartMuted: GREY_500,
   text: '#F2F2EE',

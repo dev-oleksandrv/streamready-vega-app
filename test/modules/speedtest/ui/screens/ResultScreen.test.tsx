@@ -1,4 +1,4 @@
-import {fireEvent, render, screen} from '@testing-library/react-native';
+import {act, fireEvent, render, screen} from '@testing-library/react-native';
 import React from 'react';
 
 import {
@@ -12,6 +12,7 @@ import {
   applyInitialFocus,
   framed,
   isFocusable,
+  moveFocus,
 } from '../../../../support/tvFocus';
 import {flatStyle} from '../../../../support/style';
 
@@ -169,4 +170,51 @@ describe('ResultScreen', () => {
       expect(props.onTestAgain).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('the line under the numbers', () => {
+  const line = {
+    title: 'A question?',
+    text: 'What it is about.',
+    actions: [
+      {label: 'Look', onPress: jest.fn()},
+      {label: 'No', onPress: jest.fn()},
+    ],
+  };
+  const view = (over: Partial<ResultScreenProps>) => {
+    const result = resultFor(12.4);
+    return (
+      <ResultScreen
+        result={result}
+        verdict={evaluate({...result, onWifi: true})}
+        now={finishedAt}
+        startCheck={{ok: false, reason: 'dailyLimit'}}
+        cooldownSeconds={0}
+        onTestAgain={jest.fn()}
+        onOpenQuality={jest.fn()}
+        onOpenLatency={jest.fn()}
+        onOpenHistory={jest.fn()}
+        {...over}
+      />
+    );
+  };
+
+  it('at the daily limit, gives the focus to Quality levels when it goes', () => {
+    const {rerender} = render(view({line}));
+    applyInitialFocus();
+    expect(framed()).toEqual(['Quality levels']);
+    act(() => moveFocus('No'));
+    fireEvent.press(screen.getByRole('button', {name: 'No'}));
+    expect(line.actions[1].onPress).toHaveBeenCalledTimes(1);
+    rerender(view({line: {text: 'Okay.'}}));
+    expect(screen.getByText('Okay.')).toBeTruthy();
+    expect(framed()).toEqual(['Quality levels']);
+  });
+
+  it('leaves the focus alone when it goes while the focus is elsewhere', () => {
+    const {rerender} = render(view({line}));
+    act(() => moveFocus('History'));
+    rerender(view({}));
+    expect(framed()).toEqual(['History']);
+  });
 });

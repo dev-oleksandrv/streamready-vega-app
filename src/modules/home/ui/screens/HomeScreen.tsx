@@ -26,11 +26,14 @@ export interface HomeScreenProps {
   /** e.g. "12 saved results"; built by the route from the history store. */
   historySubtitle: string;
   soundEnabled: boolean;
+  /** Absent where nothing is counted: then there is no switch. */
+  usageCounts?: boolean;
   onStart: () => void;
   onOpenDevice: () => void;
   onOpenPrivacy: () => void;
   onOpenHistory: () => void;
   onSoundChange: (enabled: boolean) => void;
+  onUsageCountsChange?: (on: boolean) => void;
 }
 
 export const HomeScreen = ({
@@ -40,11 +43,13 @@ export const HomeScreen = ({
   deviceSubtitle,
   historySubtitle,
   soundEnabled,
+  usageCounts,
   onStart,
   onOpenDevice,
   onOpenPrivacy,
   onOpenHistory,
   onSoundChange,
+  onUsageCountsChange = () => {},
 }: HomeScreenProps) => {
   const dailyLimit = !start.ok && start.reason === 'dailyLimit';
   const focus = useBlockedFocus({blocked: dailyLimit, active});
@@ -79,12 +84,27 @@ export const HomeScreen = ({
             onPress={onOpenHistory}
           />
         </View>
-        <View style={styles.sound}>
+        <View style={styles.switches}>
           <FocusSwitch
             label={homeContent.sound}
             value={soundEnabled}
             onValueChange={onSoundChange}
           />
+          {usageCounts !== undefined ? (
+            <>
+              <FocusSwitch
+                label={homeContent.usageCounts.label}
+                value={usageCounts}
+                onValueChange={onUsageCountsChange}
+                stateLabels={homeContent.usageCounts.state}
+              />
+              <Text style={styles.countsNote}>
+                {usageCounts
+                  ? homeContent.usageCounts.on
+                  : homeContent.usageCounts.off}
+              </Text>
+            </>
+          ) : null}
         </View>
       </View>
       <View style={styles.side}>
@@ -127,8 +147,17 @@ const styles = StyleSheet.create({
     maxWidth: scale(880),
   },
   cards: {flexDirection: 'row', gap: scale(24), marginTop: scale(24)},
-  // A row, so the pill keeps its own width.
-  sound: {flexDirection: 'row'},
+  // A row, so the pills keep their own width.
+  switches: {flexDirection: 'row', alignItems: 'center', gap: scale(20)},
+  // Reaches into the gap before Start; one width for both texts.
+  countsNote: {
+    width: scale(290),
+    marginLeft: scale(18),
+    marginRight: scale(-60),
+    fontSize: scale(24),
+    lineHeight: scale(27),
+    color: colors.textSecondary,
+  },
   side: {
     width: scale(560),
     alignItems: 'center',

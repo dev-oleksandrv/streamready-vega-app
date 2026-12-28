@@ -19,11 +19,13 @@ Speed tests run against Measurement Lab (M-Lab) servers. M-Lab publishes test re
 
 StreamReady asks for consent before running any test or IP lookup, and consent can be withdrawn at any time.
 
+On TVs set to a US time zone, the app also counts three steps around the monthly report example, each once and with no identifier. The Anonymous usage counts switch on Home turns this off.
+
 The full policy, the same text the app shows, is in [PRIVACY.md](PRIVACY.md).
 
 ## Requirements
 
-- [Vega SDK](https://developer.amazon.com/docs/vega/latest/)
+- [Vega SDK](https://developer.amazon.com/docs/vega/latest/) 2.0.13986. The build picks it by itself, whichever SDK is active
 - Node.js ≥ 22
 - pnpm 12
 
@@ -41,7 +43,7 @@ See the [Vega documentation](https://developer.amazon.com/docs/vega/latest/) for
 
 ```
 src/app/       composition root: navigation, providers (DI), header, cross-module selectors
-src/modules/   privacy · speedtest (engines/ndt7) · verdict · insights · home · history · sound
+src/modules/   privacy · speedtest (engines/ndt7) · verdict · insights · home · history · sound · report
 src/shared/    ui (tokens, focus primitives), lib (http, format, logger, storage)
 test/          mirrors src/ 1:1; test/support/ holds fakes and fixtures
 ```

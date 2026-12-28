@@ -11,5 +11,8 @@ acknowledgement within 7 days.
 
 ## Scope
 
-StreamReady ships no backend and stores only the privacy-consent choice on the device.
+This repository holds the app only. On the device the app stores the user's choices, the test
+history and the daily test count; on TVs set to a US time zone, also anonymous usage counts, which it
+sends to a separate counting service. [PRIVACY.md](PRIVACY.md) lists everything that is stored or sent.
+Reports about how the app handles or sends any of this are in scope.
 Reports about M-Lab or geo-IP providers should go to those projects directly.

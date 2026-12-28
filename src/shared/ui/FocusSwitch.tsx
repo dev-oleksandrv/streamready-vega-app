@@ -10,6 +10,8 @@ export interface FocusSwitchProps {
   label: string;
   value: boolean;
   onValueChange: (value: boolean) => void;
+  /** Says the state next to the track, and outlines the track when off. */
+  stateLabels?: {on: string; off: string};
   hasTVPreferredFocus?: boolean;
   testID?: string;
 }
@@ -19,6 +21,7 @@ export const FocusSwitch = ({
   label,
   value,
   onValueChange,
+  stateLabels,
   hasTVPreferredFocus,
   testID,
 }: FocusSwitchProps) => {
@@ -46,7 +49,13 @@ export const FocusSwitch = ({
       <Text weight="medium" style={[styles.label, {color: look.textColor}]}>
         {label}
       </Text>
+      {stateLabels ? (
+        <Text style={[styles.state, !value && styles.stateOff]}>
+          {value ? stateLabels.on : stateLabels.off}
+        </Text>
+      ) : null}
       <View style={[styles.track, value ? styles.trackOn : styles.trackOff]}>
+        {stateLabels && !value ? <View style={styles.outline} /> : null}
         <View style={[styles.knob, value ? styles.knobOn : styles.knobOff]} />
       </View>
     </Pressable>
@@ -67,6 +76,14 @@ const styles = StyleSheet.create({
     borderWidth: scale(focus.borderWidth),
   },
   label: {fontSize: scale(28)},
+  // One width for both words, so the pill never changes size.
+  state: {
+    width: scale(48),
+    marginRight: scale(-6),
+    textAlign: 'right',
+    fontSize: scale(28),
+  },
+  stateOff: {color: colors.textSecondary},
   track: {
     width: scale(76),
     height: scale(44),
@@ -74,6 +91,12 @@ const styles = StyleSheet.create({
   },
   trackOn: {backgroundColor: colors.lime},
   trackOff: {backgroundColor: colors.borderStrong},
+  outline: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: scale(radii.pill),
+    borderWidth: scale(2),
+    borderColor: colors.textMuted,
+  },
   knob: {
     position: 'absolute',
     top: scale(KNOB_INSET),

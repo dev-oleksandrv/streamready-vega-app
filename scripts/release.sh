@@ -48,6 +48,8 @@ BUILD=$(node -p 'require("./package.json").metadata.build_number')
 [[ "$BUILD" =~ ^[0-9]+$ ]] || die "package.json metadata.build_number is not an integer: $BUILD"
 grep -q "^version = \"$VERSION\"$" manifest.toml || die "manifest.toml version does not match package.json $VERSION"
 grep -q "^export const APP_VERSION = '$VERSION';$" src/app/config/app.ts || die "src/app/config/app.ts APP_VERSION does not match package.json $VERSION"
+# A policy that isn't dated yet must not reach the store.
+! grep -lF '[release date]' PRIVACY.md src/modules/privacy/content.ts || die "the Privacy Policy still has [release date]: set the date in both files"
 
 TAG="v$VERSION+$BUILD"
 
@@ -89,7 +91,7 @@ echo "==> Releasing $VERSION (build $BUILD)"
 pnpm run check
 
 echo "==> Building Release $VERSION (build $BUILD)"
-pnpm exec react-native build-vega --build-type Release --build-version "$VERSION" --build-number "$BUILD"
+scripts/with-sdk.sh pnpm exec react-native build-vega --build-type Release --build-version "$VERSION" --build-number "$BUILD"
 
 VPKGS=(build/*-release/*.vpkg)
 [ -e "${VPKGS[0]}" ] || die "no Release VPKG found under build/"
@@ -104,6 +106,7 @@ for vpkg in "${VPKGS[@]}"; do
   ' "$vpkg" "$VERSION" "$BUILD"
   echo "    ok  $vpkg"
 done
+scripts/check-package.sh store "${VPKGS[@]}"
 
 git tag -a "$TAG" -m "StreamReady $VERSION (build $BUILD)"
 

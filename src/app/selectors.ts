@@ -51,6 +51,21 @@ export function useVisibleVpn(): boolean {
   return selectVisibleVpn(connection, vpn);
 }
 
+export interface CountsSwitchInputs {
+  consent: ConsentStatus;
+  isUsTv: boolean;
+  countsOn: boolean;
+}
+
+/** The usage counts switch; undefined where nothing can be counted, so there is none. */
+export function selectCountsSwitch({
+  consent,
+  isUsTv,
+  countsOn,
+}: CountsSwitchInputs): boolean | undefined {
+  return consent === 'accepted' && isUsTv ? countsOn : undefined;
+}
+
 export interface StartInputs {
   consent: ConsentStatus;
   network: NetworkStatus;

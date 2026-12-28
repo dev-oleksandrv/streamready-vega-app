@@ -1,0 +1,4 @@
+# Copied as they are, see docs/adr/0018-report-line-and-usage-counts.md
+src/modules/report/counts/core.ts
+src/modules/report/counts/streamready.ts
+src/modules/report/counts/usTimeZone.ts

@@ -19,12 +19,33 @@ export interface FocusButtonProps {
   hasTVPreferredFocus?: boolean;
   /** Result-row size: 32 px side padding instead of 40. */
   compact?: boolean;
+  /** One line of the Result screen: 46 px high. */
+  small?: boolean;
   /** Scaled px; keeps the width steady while the label changes (cooldown). */
   minWidth?: number;
   onFocusChange?: (focused: boolean) => void;
+  /** OK went down; `onPress` comes when it is released. */
+  onPressIn?: () => void;
+  /** Where the D-pad goes from here; by position when absent. */
+  nextFocus?: {
+    up?: View | null;
+    down?: View | null;
+    left?: View | null;
+    right?: View | null;
+  };
   ref?: Ref<View>;
   testID?: string;
 }
+
+/** Vega takes the view itself; the upstream typings know only its handle. */
+const focusTargets = (next: FocusButtonProps['nextFocus']) =>
+  next &&
+  ({
+    nextFocusUp: next.up ?? undefined,
+    nextFocusDown: next.down ?? undefined,
+    nextFocusLeft: next.left ?? undefined,
+    nextFocusRight: next.right ?? undefined,
+  } as object);
 
 export const FocusButton = ({
   label,
@@ -35,8 +56,11 @@ export const FocusButton = ({
   loading = false,
   hasTVPreferredFocus,
   compact = false,
+  small = false,
   minWidth,
   onFocusChange,
+  onPressIn,
+  nextFocus,
   ref,
   testID,
 }: FocusButtonProps) => {
@@ -68,10 +92,13 @@ export const FocusButton = ({
       hasTVPreferredFocus={hasTVPreferredFocus}
       onFocus={() => changeFocus(true)}
       onBlur={() => changeFocus(false)}
+      onPressIn={onPressIn}
       onPress={handlePress}
+      {...focusTargets(nextFocus)}
       style={[
         styles.base,
         compact && styles.compact,
+        small && styles.small,
         minWidth !== undefined && [styles.fixedWidth, {minWidth}],
         {
           borderColor: look.borderColor,
@@ -82,7 +109,11 @@ export const FocusButton = ({
       {loading ? <Spinner color={look.textColor} /> : null}
       <Text
         weight={variant === 'primary' ? 'semibold' : 'medium'}
-        style={[styles.label, {color: look.textColor}]}>
+        style={[
+          styles.label,
+          small && styles.smallLabel,
+          {color: look.textColor},
+        ]}>
         {label}
       </Text>
     </Pressable>
@@ -101,8 +132,14 @@ const styles = StyleSheet.create({
     borderWidth: scale(focus.borderWidth),
   },
   compact: {paddingHorizontal: scale(32)},
+  small: {
+    height: scale(46),
+    paddingVertical: 0,
+    paddingHorizontal: scale(26),
+  },
   fixedWidth: {justifyContent: 'center'},
   label: {
     fontSize: scale(28),
   },
+  smallLabel: {fontSize: scale(24)},
 });

@@ -18,6 +18,8 @@ import {HistoryRoute} from './HistoryRoute';
 import {HomeRoute} from './HomeRoute';
 import {LatencyRoute} from './LatencyRoute';
 import {PrivacyRoute} from './PrivacyRoute';
+import {ReportExampleRoute} from './ReportExampleRoute';
+import {ReportThanksRoute} from './ReportThanksRoute';
 import {ResultRoute} from './ResultRoute';
 import type {RootStackParamList} from './routes';
 import {QualityRoute} from './QualityRoute';
@@ -66,6 +68,8 @@ export const RootNavigator = () => {
           <Stack.Screen name="Latency" component={LatencyRoute} />
           <Stack.Screen name="Quality" component={QualityRoute} />
           <Stack.Screen name="History" component={HistoryRoute} />
+          <Stack.Screen name="ReportExample" component={ReportExampleRoute} />
+          <Stack.Screen name="ReportThanks" component={ReportThanksRoute} />
         </Stack.Navigator>
       </NavigationContainer>
       <AppHeader />

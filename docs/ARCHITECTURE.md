@@ -11,6 +11,7 @@ StreamReady is an open-source Fire TV app for Vega OS. It answers the question "
 - A local history of the 50 latest results (ADR 0012).
 - Up to 20 tests per device and day (ADR 0016).
 - Three short sounds around a test, with a switch (ADR 0017).
+- In the US: a line about a monthly report on Result, with an example, and anonymous usage counts with a switch (ADR 0018).
 - English only.
 
 **Out of scope (v1):** ads, Pro, IAP and the Tips screen, stability test, QR sharing, commercial measurement backends, localization.
@@ -28,7 +29,7 @@ src/
     App.tsx
     navigation/            # RootNavigator, routes.ts (typed params), consent gate
     layout/                # AppHeader (composes insights + network status)
-    providers/             # dependency injection: engine, geo provider, storage, history recorder, sound cues
+    providers/             # dependency injection: engine, geo provider, storage, history recorder, sound cues, usage counts
     config/                # public endpoints, cooldown, timeouts
     selectors.ts           # cross-module selectors, e.g. selectVisibleInsights
   modules/
@@ -45,6 +46,7 @@ src/
     home/                  # HomeScreen
     history/               # HistoryEntry (domain), historyStore (persisted), HistoryScreen
     sound/                 # SoundPlayer (domain), soundStore (persisted), Vega player
+    report/                # report line copy, ExampleScreen, ThanksScreen, reportStore (persisted), usage counts
   shared/
     ui/                    # tokens, scale(), Text, FocusButton, FocusCard, FocusSwitch, Dialog, ScreenLayout, useDpadScroll, icons (SVG, ADR 0009)
     lib/                   # http (timeout + AbortSignal), format, logger, storage adapter (MMKV, ADR 0008)
@@ -81,6 +83,7 @@ Zustand, one store per module, plus the daily test counter in `speedtest` (ADR 0
 | `speedtest/sessionStore` | `status: 'idle' \| 'running' \| 'done' \| 'failed'`, `phase?`, `server?`, `liveBps?`, `idleMs?`, `loadedMs?`, `progress` (Ping/Download/Upload, 0–1), `bars` (≤ 120), `peakBps`, `result?`, `error?` (UI variant), `cooldownUntil?` | no |
 | `speedtest/dailyTestsStore` | `day` (local date), `count` | yes, in MMKV (ADR 0016) |
 | `sound/soundStore` | `enabled` | yes, in MMKV (ADR 0017) |
+| `report/reportStore` | `answer?`, `countsOn`, `counted` | yes, in MMKV (ADR 0018) |
 
 Stores never import other modules' stores. Anything derived from several stores goes in `app/selectors.ts`.
 
@@ -127,7 +130,7 @@ The daily limit is 20 tests per local day (ADR 0016). A run counts as soon as it
 
 ### 5.5 Navigation and Back key
 
-The app uses a native stack (`@amazon-devices/react-navigation__native-stack`) with the screens Home, Test, Result, Quality, Latency, Device, History and Privacy. Privacy has two modes: `gate` (cold start, Accept only) and `view` (opened from Home). Accepting from the gate resets the stack to Home. A finished test replaces Test with Result, so the stack is Home → Result (→ Quality or Latency); Test again replaces Result with Test. Module screens take callbacks as props; route adapters in `app/navigation/` wire them to the stack.
+The app uses a native stack (`@amazon-devices/react-navigation__native-stack`) with the screens Home, Test, Result, Quality, Latency, Device, History, Privacy, ReportExample and ReportThanks. Privacy has two modes: `gate` (cold start, Accept only) and `view` (opened from Home). Accepting from the gate resets the stack to Home. A finished test replaces Test with Result, so the stack is Home → Result (→ Quality or Latency); Test again replaces Result with Test. Module screens take callbacks as props; route adapters in `app/navigation/` wire them to the stack.
 
 | Where | Back does |
 |---|---|
@@ -138,6 +141,8 @@ The app uses a native stack (`@amazon-devices/react-navigation__native-stack`) w
 | Quality | Returns to Result |
 | Latency | Returns to Result |
 | History | Returns to Home or Result, wherever it was opened |
+| Report example | Returns to Result, without an answer |
+| Report thanks | Returns to Result |
 | Clear dialog | Closes it |
 | Other screens | Pops the stack |
 | Nothing left to pop (Home, Privacy gate) | Opens the Exit dialog |
@@ -370,6 +375,8 @@ The 6 design scenarios (`good`, `goodSingle4K`, `fastButLaggy`, `limited`, `poor
 | Error overlay | Try again (Back to home at the daily limit) |
 | History | Save history |
 | Clear dialog | Keep history |
+| Report example | I'm interested |
+| Report thanks | Back to result |
 
 - **Animations** use `Animated` with the native driver only (`transform`, `opacity`); RN 0.83 aborts when native and JS drivers mix on one view. The bar chart is `Animated.View` bars with no chart library: each scales from its bottom edge (`scaleY`) on a stepped scale (1/1.5/2/3/5/7.5 per decade, `speedtest/ui/chartScale.ts`), so rescales are rare and glide. Step fills glide with `scaleX`, and the live reading fades in on each phase change.
 - **Icons** are in-house SVG paths in `shared/ui/icons` (ADR 0009); Geist has no ✓ or ✕ glyph.
@@ -437,7 +444,22 @@ ADR 0017. `app/providers/soundCues.ts` connects the session to `SoundPlayer`; th
 - The `Sound` switch is on Home, under the cards, on by default. Down from the cards reaches it, Up goes back.
 - `pnpm run sounds` writes `assets/sounds/`; `node scripts/sounds.mjs --check` compares the files and their loudness.
 
-## 13. Decisions
+## 13. Report line and usage counts
+
+ADR 0018. `useResultLine` (`app/hooks/`) decides what Result shows at the bottom of the right column; `ResultScreen` only draws it.
+
+| Finished test | Line |
+|---|---|
+| US time zone, consent given, counts on, no answer yet | The question, with See an example and Not interested |
+| Declined on this result or on its example | "Okay, this won't show again." |
+| Anything else | Nothing |
+
+- The line moves nothing and never takes the initial focus. Down from any button and Right from History lead to it; Up and Left lead back. When it goes away while it has the focus, the focus returns to Test again (Quality levels at the daily limit).
+- `Anonymous usage counts` is on Home next to Sound, on by default, only with a US time zone and consent given.
+- `UsageCounts` is told about consent and running tests by `app/providers/usageCounts.ts`. It saves and sends when Home or Result shows and when an answer is given, never while a test runs.
+- `pnpm run build:test` builds a release package for our own checks; `scripts/check-package.sh store|test <vpkg>` tells the two kinds apart.
+
+## 14. Decisions
 
 - [0001 Modular domain architecture](adr/0001-modular-domain-architecture.md)
 - [0002 ndt7 as the first speed test engine](adr/0002-ndt7-first-speed-test-engine.md) (superseded by 0006)
@@ -455,3 +477,5 @@ ADR 0017. `app/providers/soundCues.ts` connects the session to `SoundPlayer`; th
 - [0015 Generic quality levels instead of service names](adr/0015-generic-quality-levels.md)
 - [0016 Daily test limit](adr/0016-daily-test-limit.md)
 - [0017 Sounds around a speed test](adr/0017-sounds-around-a-test.md)
+- [0018 Report line and anonymous usage counts](adr/0018-report-line-and-usage-counts.md)
+- [0019 Built with Vega SDK 2.0 for Vega OS 2.0](adr/0019-vega-os-2-target.md)
